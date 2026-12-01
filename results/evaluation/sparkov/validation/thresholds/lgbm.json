@@ -1,0 +1,25 @@
+{
+  "run_id": "lgbm",
+  "model_id": "lgbm",
+  "feature_set": "baseline_v1",
+  "strategy": "none",
+  "seed": 42,
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "eval_commit": "c079d7a1c55791f08ffec4d9e12b707c9d6e9e63",
+  "method": "target_fpr",
+  "selected_on": "validation",
+  "target_fpr": 0.01,
+  "validation_metrics": {
+    "threshold": 0.016409284649135693,
+    "precision": 0.3600695306679911,
+    "recall": 0.9427828348504551,
+    "f1": 0.5211141060197664,
+    "fpr": 0.00999623734954247,
+    "alert_rate": 0.01552817783947404,
+    "tp": 1450,
+    "fp": 2577,
+    "tn": 255220,
+    "fn": 88
+  },
+  "threshold": 0.016409284649135693
+}
