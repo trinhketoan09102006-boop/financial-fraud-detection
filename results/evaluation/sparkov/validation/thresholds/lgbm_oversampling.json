@@ -1,0 +1,25 @@
+{
+  "run_id": "lgbm_oversampling",
+  "model_id": "lgbm",
+  "feature_set": "baseline_v1",
+  "strategy": "oversampling",
+  "seed": 42,
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "eval_commit": "c079d7a1c55791f08ffec4d9e12b707c9d6e9e63",
+  "method": "target_fpr",
+  "selected_on": "validation",
+  "target_fpr": 0.01,
+  "validation_metrics": {
+    "threshold": 0.3075779263150685,
+    "precision": 0.3610628259250062,
+    "recall": 0.9453836150845254,
+    "f1": 0.5225516621743037,
+    "fpr": 0.009980721265181519,
+    "alert_rate": 0.01552817783947404,
+    "tp": 1454,
+    "fp": 2573,
+    "tn": 255224,
+    "fn": 84
+  },
+  "threshold": 0.3075779263150685
+}
