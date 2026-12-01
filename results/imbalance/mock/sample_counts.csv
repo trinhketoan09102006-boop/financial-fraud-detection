@@ -1,0 +1,4 @@
+model_id,strategy,before_total,before_neg,before_pos,before_pos_rate,after_total,after_neg,after_pos,after_pos_rate
+lgbm,undersampling,100,93,7,0.07,77,70,7,0.09090909090909091
+lgbm,oversampling,100,93,7,0.07,102,93,9,0.08823529411764706
+lgbm,class_weight,100,93,7,0.07,100,93,7,0.07

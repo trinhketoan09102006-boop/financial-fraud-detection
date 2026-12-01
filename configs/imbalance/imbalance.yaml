@@ -1,0 +1,19 @@
+version: 1
+seed: 42
+
+strategies:
+  undersampling:
+    type: random_undersampler
+    sampling_strategy: 0.1
+
+  oversampling:
+    type: random_oversampler
+    sampling_strategy: 0.1
+
+  class_weight:
+    lr:
+      class_weight: balanced
+    rf:
+      class_weight: balanced
+    lgbm:
+      scale_pos_weight: auto
