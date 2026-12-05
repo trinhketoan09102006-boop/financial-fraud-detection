@@ -1,92 +1,194 @@
 # Financial Fraud Detection
 
-An educational project for financial fraud detection using transaction data, customer behavior, and machine learning on an imbalanced dataset. Sprint 1 establishes the data audit, normalized data contract, leakage-aware temporal split, EDA, and synthetic fixtures. It does not train models or rebalance the data.
+> Sprint 2 local update: `app.cli` now provides artifact status/validation, environment verification, a Sprint 1 integration smoke command, and a guarded offline development demo. Development uses the fixed synthetic validation fixture and a Sprint 1 baseline; it is not the selected final model. Final mode remains blocked until the team supplies a locked model, threshold, and approved fixed test sample manifest.
 
-## Repository layout
+Dự án nghiên cứu phát hiện giao dịch gian lận trên bộ Sparkov Credit Card Transactions Fraud Detection bằng **khai phá hành vi khách hàng** và machine learning. Xử lý mất cân bằng là phương pháp bổ trợ. Dataset Sparkov là dữ liệu mô phỏng, không đại diện trực tiếp cho giao dịch ngân hàng thực.
+
+Sprint 1 đã tích hợp data engineering, behavioral feature engineering, LR/RF/LightGBM baseline, các adapter xử lý mất cân bằng và evaluation. Phần local system integration của Sprint 2 có CLI và development demo; các thí nghiệm E4–E10/M1–M4, lựa chọn model/strategy chính thức và đánh giá holdout cuối vẫn chờ các thành viên phụ trách. Final demo chưa sẵn sàng vì chưa có final handoff được khóa và protocol test được nhóm duyệt.
+
+## Thành viên
+
+| Thành viên | Vai trò | Module |
+|---|---|---|
+| Toàn | Data Engineering / System Integration | `src/data/` |
+| Trung | Feature Engineering | `src/features/` |
+| Tú | Machine Learning | `src/models/` |
+| Tùng | Imbalanced Learning | `src/imbalance/` |
+| Khoa | Evaluation | `src/evaluation/` |
+
+## Cấu trúc
 
 ```text
-src/data/       audit, preprocessing, split, EDA, mock generator, pipeline
-src/features/   behavioral feature work (Trung)
-src/models/     model work (Tú)
-src/imbalance/  imbalance methods (Tùng)
-src/evaluation/ evaluation (Khoa)
-data/raw/       local source CSVs; not intended for Git
-data/processed/ normalized Parquet, local and ignored
-data/splits/    temporal split Parquet, local and ignored
-data/samples/   small synthetic fixtures
-configs/        schema, baseline features, split metadata
-notebooks/      data understanding notebook
-results/eda/    aggregate summaries and PNG figures
-artifacts/      local model artifacts, ignored
-docs/           data audit, contract, and handoff reports
-tests/          unit tests
+src/data/         Audit, normalization, temporal split, EDA, mock, Arrow contract
+src/features/     Past-only behavioral features and validator
+src/models/       Train, preprocess, predict, baseline runner
+src/imbalance/    Undersampling, oversampling, class weight, trainer
+src/evaluation/   Metrics, validation threshold, plots
+data/raw/         Source CSVs (currently Git LFS tracked in this repository)
+data/processed/   Local normalized Parquet (ignored)
+data/splits/      Local split Parquet, manifest and metadata (ignored)
+data/features/    Local behavioral Parquet outputs (ignored)
+data/samples/     Fixed 300-row synthetic fixture and split manifest
+configs/          Data contract, split, model, imbalance, evaluation configs
+notebooks/        Data understanding notebook
+results/          EDA aggregates and recorded experiment outputs
+artifacts/        Local fitted model binaries (ignored)
+app/              Offline CLI and guarded fraud scoring demo
+tests/            Unit, integration and smoke tests
+docs/             Contracts, reports and member handoffs
 ```
 
-## Environment
+## Môi trường
 
-Python 3.10+ is recommended. Create an isolated environment and install the declared dependencies:
+Đã xác minh code và toàn bộ suite trên Python 3.13.7, pandas 2.2.3, PyArrow 22.0.0. `requirements-lock-py313-windows.txt` là version snapshot cho Windows/Python 3.13 được tạo từ dependency closure trong môi trường đó. Cài đặt lock trên một venv sạch chưa được xác minh trong sandbox vì kết nối package index bị chặn. `requirements.txt` là danh sách dependency không pin để tham khảo môi trường khác.
 
 ```powershell
-py -m venv .venv
-..venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+$repoRoot = 'C:\path\to\financial-fraud-detection'
+Set-Location $repoRoot
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-lock-py313-windows.txt
 python -m pip check
 ```
 
-## Source data
+Python 3.11.9/pandas 3.1.1/PyArrow 26.0.1 đã được dùng trước đó để kiểm tra Arrow compatibility. Môi trường đó hiện thiếu sklearn/scipy/joblib nên không thể chạy full project suite.
 
-Use the Sparkov `fraudTrain.csv` and `fraudTest.csv` files. Place them at:
+## Chuẩn bị dữ liệu
+
+Đặt bản Sparkov được nhóm chấp thuận vào:
 
 ```text
 data/raw/fraudTrain.csv
 data/raw/fraudTest.csv
 ```
 
-The pipeline does not download or alter source files. Confirm local checksums with:
+Pipeline không tự tải hoặc sửa raw data. Trước khi chạy, kiểm tra SHA-256:
+
+| File | SHA-256 được xác minh |
+|---|---|
+| `fraudTrain.csv` | `fd7139200dbfcbed0b6742bbe05a4f1abce532c4fef20918228a651647a3e75d` |
+| `fraudTest.csv` | `12d553ab19440c752d2531ee1af44bb64f12cc3d3839f1649f19e81c230545f0` |
 
 ```powershell
 Get-FileHash data/raw/fraudTrain.csv -Algorithm SHA256
 Get-FileHash data/raw/fraudTest.csv -Algorithm SHA256
 ```
 
-Raw, processed, split, and model artifacts are excluded from new Git additions by `.gitignore`. Check `git ls-files data/raw` as well: ignore patterns do not remove files that Git already tracks.
+**Git/LFS:** hai CSV hiện vẫn tracked bằng Git LFS trong snapshot repository. `.gitignore` không untrack file đã commit. Không stage hoặc commit raw data; phương án quản lý raw ngoài Git và lịch sử LFS cần chủ repository/nhóm phê duyệt. Fresh clone có thể cần quyền tải LFS; trạng thái remote GitHub chưa được xác minh trong lần hardening này.
 
-## Run the data pipeline
+## Data contract và split
 
-Run from the repository root:
+- Grain: một dòng mỗi giao dịch; join key: `trans_num`.
+- Canonical time: `trans_date_trans_time`, lưu timezone-naive `timestamp[ns]`.
+- `unix_time` lệch bảy năm lịch và bị loại khỏi normalized/model inputs.
+- `cc_num` dùng cho grouping lịch sử, không đưa trực tiếp vào baseline model.
+- `is_fraud` là target; `source_dataset` là metadata.
+- `configs/data_schema.yaml` là schema chuẩn; text columns dùng Arrow `string`.
+- Split hiện hành: `nearest_row_count`, cutoff `2020-03-06T07:16:43`.
+- Train 1,037,340; validation 259,335; test 555,719.
+- Split hash: `aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8`.
+
+`trans_num` là khóa kết nối mọi feature/prediction; join phải one-to-one. Transform encoder/imputer fit trên train. Behavioral features chỉ dùng cùng-card history có timestamp nhỏ hơn thời gian hiện tại; timestamp ties được xử lý theo batch. Sampling/weighting chỉ tác động train. Threshold chọn trên validation, sau đó khóa trước khi dùng test.
+
+Contract chi tiết: [`docs/DATA_CONTRACT.md`](docs/DATA_CONTRACT.md). Hướng dẫn/hashes và báo cáo hiện có: `docs/SPRINT1_DATA_HANDOFF.md`, `docs/DATA_READINESS_REPORT.md`, `docs/sprint1/Sprint1_Summary.md`.
+
+## Data pipeline
+
+Từ root repo, chọn **một** cách: chạy `--stage all` hoặc chạy các stage riêng. Không chạy lặp stage lên output đã có mà không kiểm tra trước; các bước từ chối ghi đè theo mặc định.
 
 ```powershell
-python -m src.data.pipeline --stage audit
-python -m src.data.pipeline --stage preprocess
-python -m src.data.pipeline --stage split
-python -m src.data.pipeline --stage eda
 python -m src.data.pipeline --stage all
+# Hoặc từng bước:
+# python -m src.data.pipeline --stage audit
+# python -m src.data.pipeline --stage preprocess
+# python -m src.data.pipeline --stage split
+# python -m src.data.pipeline --stage eda
+
+# Mock là stage synthetic riêng, không phải Sparkov data pipeline:
 python -m src.data.pipeline --stage mock
 ```
 
-Stages refuse to replace existing processed/split artifacts by default. Add `--force` only when intentionally rebuilding. Detailed EDA uses training rows only. The test file is preserved in full as test when its timestamps follow the training source.
+Đầu ra local: `data/processed/transactions.parquet`, `data/splits/{train,validation,test}.parquet`, `data/splits/split_manifest.parquet`, `data/splits/split_metadata.json`; các file này bị ignore và cần tái tạo trên máy mới. Notebook `notebooks/01_data_understanding.ipynb` dùng cùng code EDA.
 
-## Tests
+## Behavioral features
+
+Feature set `behavioral_v1` có 10 trường: `txn_count_1h`, `txn_count_24h`, `txn_count_7d`, `hist_amt_mean`, `hist_amt_std`, `amt_ratio`, `txn_recency`, `is_new_merchant`, `is_new_category`, `hour_deviation`. Source và validator: `src/features/behavioral.py`, `src/features/validate_behavioral.py`.
 
 ```powershell
-python -m pytest -q
+python -m src.features.behavioral
+python -m src.features.validate_behavioral
 ```
 
-Tests use synthetic fixtures and do not train a model. The EDA notebook at `notebooks/01_data_understanding.ipynb` calls the same implementation as the CLI.
+Builder yêu cầu normalized Parquet và split manifest hiện hành, kiểm hash/count, rồi tạo train/validation/test features tại `data/features/behavioral_v1/`. Parquets và metadata là local artifacts bị ignore. Không dùng `is_fraud` để tính features. Xem feature dictionary và handoff trong `docs/trung/`.
 
-## Data contract and outputs
+## Baseline, imbalance và evaluation
 
-**Current readiness:** the data pipeline and model inputs pass full-data validation. The audit verifies that adding seven calendar years to UTC `unix_time` reproduces `trans_date_trans_time` on every row; `unix_time` is treated as a stale source field, excluded from normalized data, and retained only in unchanged raw CSVs. A Git handoff blocker remains because the raw CSVs are already LFS-tracked in the published `toan` branch; see `docs/DATA_READINESS_REPORT.md` before sharing or merging this work.
+Baseline `baseline_v1` dùng 7 numeric + 2 categorical features; seed 42; LR, RF, LightGBM; imputer/scaler/encoder fit trên train. Metrics validation lịch sử nằm tại `results/baseline/sparkov/metrics.csv`; đó không phải kết quả test.
 
-- `data/processed/transactions.parquet`: normalized transaction table; names and street addresses removed.
-- `data/splits/{train,validation,test}.parquet`: train/validation derived from fraudTrain by time; fraudTest retained as test.
-- `data/splits/split_manifest.parquet`: `trans_num` to split mapping.
-- `configs/data_schema.yaml`, `configs/base_features.yaml`, `configs/split.yaml`: field, feature, and split contracts.
-- `docs/DATA_CONTRACT.md`: join and leakage rules for the project team.
-- `results/eda/`: aggregate tables and ten PNG figures; no direct identity fields.
+Runner có sẵn:
 
-All scores should be keyed by `trans_num`. The baseline excludes transaction/card IDs, target, timestamp metadata, and source-dataset metadata. Behavioral features must use only same-card events strictly before the current timestamp; equal-time events are processed as a group.
+```powershell
+python -m src.models.run_baselines
+python -m src.imbalance.run_imbalance
+python -m src.evaluation.run_validation
+```
 
-## Git collaboration
+Các runner ghi vào đường dẫn mặc định trong repo và một số sẽ ghi model/prediction artifacts. Kiểm tra thư mục đích và sao lưu output trước khi chạy lại; không ghi đè kết quả lịch sử. Imbalance Sparkov hiện chỉ có LGBM validation pilot. Threshold config chọn từ validation với target FPR 1%. Validation metrics, threshold JSON và plots ở `results/evaluation/sparkov/validation/`. Chưa chạy final test evaluation.
 
-Work on the assigned feature branch. Do not commit raw, processed, split, or model files. Review `git status --short --branch` before handoff. Commit, push, and PR actions require explicit approval from the project owner.
+## Synthetic integration smoke và tests
+
+`data/samples/mock_transactions.csv` và `mock_split_manifest.csv` có 300 dòng sinh tổng hợp (seed 2026), không phải bản sao từ Sparkov và không dùng cho research metrics. Integration smoke test kiểm tra Arrow contract, 1:1 join, behavioral features, custom feature preprocessing, LR train trên train mock, prediction/evaluation/threshold từ validation mock và save/load model. Mock test split không được chấm điểm.
+
+```powershell
+python -m pytest -q tests/test_sprint1_integration_smoke.py
+python -m pytest -q -rs
+python -m compileall -q src app tests
+python -m pip check
+```
+
+On Windows, if pytest reports `PermissionError` under `%LOCALAPPDATA%\Temp\pytest-of-<user>` or `.pytest_cache`, run pytest with a unique writable `--basetemp` inside the ignored processed-data area. Do not change global Windows ACLs. The CLI `smoke-test` command does this automatically; persistent pytest cache writes are routed to the ignored processed-data area. For a full suite in PowerShell:
+
+```powershell
+$pytestBase = Join-Path 'data/processed/.pytest-tmp' ([guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $pytestBase | Out-Null
+python -m pytest -q -rs --basetemp $pytestBase
+```
+
+Pytest's persistent cache is configured at the ignored `data/processed/.pytest_cache` path.
+
+## Sprint 2 offline integration CLI
+
+The commands below are local and offline. `status` reports artifact presence without training or rebuilding data; `validate` checks the current split and behavioral artifact hashes/schema, then checks the configured development model/threshold contract. The demo uses only the fixed synthetic validation fixture and does not read labels for scoring.
+
+```powershell
+python -m app.cli --help
+python -m app.cli status
+python -m app.cli validate
+python -m app.cli verify-environment
+python -m app.cli smoke-test
+python -m app.cli demo --config configs/demo.yaml
+```
+
+The development demo prints `DEVELOPMENT MODE - NOT FINAL MODEL`, then writes per-sample output, a batch summary, and a JSON execution log under a unique directory in `results/sprint2/development/`. Outputs are local and ignored. The output uses display sample IDs, not transaction IDs. Scores are model scores and are not calibrated probabilities. Alerting follows the evaluation contract `score >= threshold`.
+
+Final mode never falls back to the baseline. It requires a locked handoff block in `configs/demo.yaml`, compatible model and threshold metadata, the current split hash, a checksum-pinned test-only sample manifest, and explicit group approval of the final test protocol. Until those are supplied, the following command must fail closed with `FINAL E2E NOT VERIFIED`:
+
+```powershell
+python -m app.cli demo --config configs/demo.yaml --mode final
+```
+
+When the final handoff is ready, validate its contracts with `python -m app.cli validate --mode final` before running final demo inference. A final demo only scores the fixed manifest rows; it does not calculate test metrics or choose a model, strategy, or threshold. Do not replace the manifest after it is locked.
+
+If local artifacts are missing, use the status output to identify them. Rebuild processed/split/behavioral data only via the documented pipeline after verifying raw source checksums and confirming output paths; do not retrain baselines for inference. Generated model/data outputs and the clean-environment lock snapshot are not committed. The lock snapshot currently targets Windows/Python 3.13 and its clean install has not been verified because package-index access was blocked in the development environment.
+
+## Kết quả và giới hạn
+
+- Sparkov là dataset mô phỏng; currency và timezone không được nguồn khai báo.
+- Test split được giữ riêng; chưa có kết quả holdout test được xác minh.
+- Không có model A/strategy B được chọn chính thức; E4–E10 và M1–M4 thuộc Sprint 2.
+- Không có model binaries trong Git; model files/predictions sinh trong local ignored folders.
+- Prediction CSV theo từng giao dịch đã có trong `results/imbalance/sparkov/`; rà soát quyền chia sẻ trước khi phát hành.
+- `app/` có offline CLI và development demo; final mode đóng cho đến khi có model/threshold/sample handoff đã khóa.
+- Raw/LFS remote availability, clean-machine package installation và cross-machine artifact rebuild còn cần xác minh.
+
+Không commit raw, processed/split/behavioral Parquet, model binaries, virtual environments, hoặc dữ liệu/predictions theo dòng nếu chưa được chính sách nhóm cho phép. Sprint 2 chỉ bắt đầu so sánh sau khi thống nhất data hash, feature schema, model/strategy protocol và cách khóa threshold trên validation.

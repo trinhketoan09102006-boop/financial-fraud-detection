@@ -258,6 +258,10 @@ kaggle.json
 .vscode/
 .idea/
 # Generated behavioral feature datasets
-/data/features/behavioral_v1/*.parquet
+/data/features/behavioral_v1/
 /results/baseline/mock/
 /results/baseline/sparkov/*_predictions.csv
+# Prevent future per-transaction prediction exports; existing tracked outputs
+# remain tracked and require a separate team decision to remove.
+/results/imbalance/*/*_predictions.csv
+/results/sprint2/
