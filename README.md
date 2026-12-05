@@ -192,3 +192,46 @@ If local artifacts are missing, use the status output to identify them. Rebuild 
 - Raw/LFS remote availability, clean-machine package installation và cross-machine artifact rebuild còn cần xác minh.
 
 Không commit raw, processed/split/behavioral Parquet, model binaries, virtual environments, hoặc dữ liệu/predictions theo dòng nếu chưa được chính sách nhóm cho phép. Sprint 2 chỉ bắt đầu so sánh sau khi thống nhất data hash, feature schema, model/strategy protocol và cách khóa threshold trên validation.
+
+## Sprint 2 review: setup, tests, and artifacts
+
+`requirements-lock-py313-windows.txt` is tracked and targets Windows with Python 3.13. It is a platform-specific snapshot, not a cross-platform lock. A clean installation has not been verified in this environment because package-index access previously failed with `WinError 10013`; run the commands below in a new environment and record the actual result before claiming a clean-install pass. The active Python environment is not changed by this procedure.
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-lock-py313-windows.txt
+python -m pip check
+python -m app.cli verify-environment
+```
+
+### Tests and required artifacts
+
+The default unit and synthetic-fixture tests do not need Sparkov CSVs, processed/split/behavioral Parquet, or fitted model files. Sparkov artifact checks carry the registered `integration` marker. The integration tests skip only when required files are absent; if files exist but fail a schema, count, hash, or ID assertion, the test fails.
+
+```powershell
+# Unit, synthetic E2E, and all tests that do not require local Sparkov artifacts
+python -m pytest -q -rs -m "not integration"
+
+# Sparkov data-contract checks; requires raw/audit/processed/split/behavioral files
+python -m pytest -q -rs -m integration
+
+# Complete collection and run, including conditional artifact tests
+python -m pytest -q -rs
+```
+
+Use the pytest temporary-folder workaround above when running a full suite on Windows. `pytest.ini` sets the persistent cache under the ignored `data/processed/.pytest_cache/`. For a clean source checkout, run the unit command from that checkout and then run the integration command on a machine where the required artifacts are present.
+
+### Restoring local artifacts
+
+Raw CSVs are not downloaded automatically. Obtain them only through the data source or group-approved storage, then verify both SHA-256 values against `docs/data_manifest.json` before running `python -m src.data.pipeline --stage all`. The behavioral outputs can then be reproduced with `python -m src.features.behavioral`; validate them with `python -m src.features.validate_behavioral` and `python -m app.cli validate`. These commands may create large ignored Parquet files; inspect destinations and existing artifacts before running. Model binaries and final handoff metadata must come from the model/evaluation owners or their approved artifact channel. Unit tests and the synthetic final E2E fixture must never rely on those ignored local files.
+
+### Final handoff contract
+
+The production `final` block remains `pending` until owners provide real, locked artifacts and group approval. It binds `experiment_id`, model ID, feature set/order, strategy, seed, split hash, model/config/threshold checksums, lock states, a validation-selected threshold, a fixed test-only manifest checksum, and explicit test-protocol approval. The evaluator's canonical threshold provenance field is `selected_on: validation`; it is compared with the handoff's `threshold_source: validation`. The scoring rule remains `score >= threshold`. A finite non-negative threshold above all scores is valid and produces no alerts, consistent with `src/evaluation/threshold.py`; do not change a locked threshold to manufacture alerts.
+
+### Branch and remote freshness
+
+Work is being reviewed on the local `toan` branch. At the 2026-12-05 review-fix start, local `HEAD` was `8ebf4de8aefd8c2dda1e1678f2d34b5aefeeefeb`. A fetch from `origin` failed because GitHub port 443 was unreachable from the current environment, so cached remote refs do not establish current GitHub state. Run `git fetch origin` and compare the branch before any later push or merge; do not infer that local changes are already published.
+
+For a teammate reproduction, record the Python and dependency versions, commit SHA, commands, test counts, skip reasons, and whether artifacts came from the approved channel. Clean checkout tests, clean environment installation, local artifact integration, and another-machine verification are separate results. Other-machine verification remains `NOT_VERIFIED` until a teammate runs it.

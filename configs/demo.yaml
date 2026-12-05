@@ -58,6 +58,7 @@ final:
   config_sha256: null
   model_commit: null
   threshold_path: null
+  threshold_sha256: null
   split_hash: null
   threshold_rule: ">="
   threshold_source: validation

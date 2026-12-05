@@ -29,8 +29,8 @@ class DemoError(ValueError):
 
 def apply_threshold(scores, threshold: float) -> np.ndarray:
     """Apply the evaluation module's inclusive score >= threshold rule."""
-    if isinstance(threshold, bool) or not isinstance(threshold, (float, int)) or not math.isfinite(threshold) or not 0 <= threshold <= 1:
-        raise DemoError("Threshold must be finite and in [0, 1].")
+    if isinstance(threshold, bool) or not isinstance(threshold, (float, int)) or not math.isfinite(threshold) or threshold < 0:
+        raise DemoError("Threshold must be finite and non-negative.")
     values = np.asarray(scores, dtype=float)
     if not np.isfinite(values).all() or ((values < 0) | (values > 1)).any():
         raise DemoError("Scores must be finite and in [0, 1].")
@@ -104,7 +104,7 @@ def _feature_contract(config: dict) -> tuple[list[str], list[str], list[str]]:
     return numeric, categorical, columns
 
 
-def _load_model_bundle(bundle: dict, root: Path) -> tuple[object, dict, dict]:
+def _load_model_bundle(bundle: dict, root: Path, *, strict_final: bool = False) -> tuple[object, dict, dict]:
     required = ("model_id", "feature_set", "model_path", "model_metadata_path", "threshold_path")
     missing = [key for key in required if not bundle.get(key)]
     if missing:
@@ -118,16 +118,32 @@ def _load_model_bundle(bundle: dict, root: Path) -> tuple[object, dict, dict]:
             raise DemoError(f"Required model handoff artifact is missing: {path.relative_to(root)}")
 
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    if not isinstance(metadata, dict):
+        raise DemoError("Model metadata must be a JSON object.")
+    actual_threshold_hash = sha256_file(threshold_path)
+    expected_threshold_hash = bundle.get("threshold_sha256")
+    if strict_final and not expected_threshold_hash:
+        raise DemoError("Final threshold checksum is required in the locked handoff.")
+    if expected_threshold_hash and actual_threshold_hash != expected_threshold_hash:
+        raise DemoError("Threshold checksum does not match the locked handoff.")
     threshold = json.loads(threshold_path.read_text(encoding="utf-8"))
+    if not isinstance(threshold, dict):
+        raise DemoError("Threshold metadata must be a JSON object.")
     actual_model_hash = sha256_file(model_path)
     expected_model_hash = bundle.get("model_sha256") or metadata.get("model_sha256")
     if not expected_model_hash or actual_model_hash != expected_model_hash:
         raise DemoError("Model checksum is missing or does not match its handoff metadata.")
 
     model_id = bundle["model_id"]
-    if metadata.get("models", {}).get(model_id, {}).get("model_sha256") not in (None, actual_model_hash):
+    model_entries = metadata.get("models") or {}
+    if not isinstance(model_entries, dict):
+        raise DemoError("Model run manifest must be a JSON object.")
+    model_entry = model_entries.get(model_id, {})
+    if not isinstance(model_entry, dict):
+        raise DemoError("Model run manifest entry must be a JSON object.")
+    if model_entry.get("model_sha256") not in (None, actual_model_hash):
         raise DemoError("Model checksum does not match the run manifest entry.")
-    if metadata.get("model_id", model_id) != model_id:
+    if (strict_final and metadata.get("model_id") != model_id) or metadata.get("model_id", model_id) != model_id:
         raise DemoError("Model ID does not match its handoff metadata.")
     if metadata.get("feature_set") != bundle["feature_set"]:
         raise DemoError("Feature set does not match model metadata.")
@@ -135,6 +151,14 @@ def _load_model_bundle(bundle: dict, root: Path) -> tuple[object, dict, dict]:
         raise DemoError("Split hash does not match model metadata.")
     if bundle.get("model_commit") and metadata.get("model_commit", metadata.get("source_commit")) != bundle["model_commit"]:
         raise DemoError("Model commit does not match model metadata.")
+    if strict_final and metadata.get("strategy") != bundle.get("strategy"):
+        raise DemoError("Final model strategy is absent from or differs from its handoff metadata.")
+    if strict_final and metadata.get("seed") != bundle.get("seed"):
+        raise DemoError("Final model seed is absent from or differs from its handoff metadata.")
+    if strict_final and metadata.get("experiment_id") != bundle.get("experiment_id"):
+        raise DemoError("Final model experiment ID is absent from or differs from its handoff metadata.")
+    if strict_final and metadata.get("model_commit") != bundle.get("model_commit"):
+        raise DemoError("Final model commit is absent from or differs from its handoff metadata.")
     if bundle.get("strategy") is not None and metadata.get("strategy") is not None and metadata["strategy"] != bundle["strategy"]:
         raise DemoError("Model strategy does not match model metadata.")
     if bundle.get("seed") is not None and metadata.get("seed") is not None and metadata["seed"] != bundle["seed"]:
@@ -148,9 +172,38 @@ def _load_model_bundle(bundle: dict, root: Path) -> tuple[object, dict, dict]:
     rule = bundle.get("threshold_rule", ">=")
     if rule != ">=":
         raise DemoError("Only the team's score >= threshold alert rule is supported.")
+    if strict_final:
+        expected_threshold_fields = {
+            "experiment_id": bundle["experiment_id"],
+            "model_id": model_id,
+            "feature_set": bundle["feature_set"],
+            "strategy": bundle["strategy"],
+            "seed": bundle["seed"],
+            "split_hash": bundle["split_hash"],
+            "threshold_rule": bundle["threshold_rule"],
+            "selected_on": bundle["threshold_source"],
+        }
+        for field, expected in expected_threshold_fields.items():
+            if field not in threshold:
+                raise DemoError(f"Final threshold metadata is missing required field: {field}.")
+            if threshold[field] != expected:
+                raise DemoError(f"Final threshold {field} does not match the locked model handoff.")
+        if bundle["threshold_source"] != "validation":
+            raise DemoError("Final threshold source must be validation.")
+        if threshold.get("lock_status") != "locked":
+            raise DemoError("FINAL E2E NOT VERIFIED: threshold artifact is not locked.")
+        metadata_model_hash = metadata.get("model_sha256") or model_entry.get("model_sha256")
+        if metadata_model_hash != actual_model_hash:
+            raise DemoError("Model metadata must bind the final model artifact checksum.")
+        required_model_fields = ("experiment_id", "strategy", "seed", "split_hash", "features", "lock_status", "model_commit")
+        missing_metadata = [field for field in required_model_fields if metadata.get(field) is None]
+        if missing_metadata:
+            raise DemoError(f"Final model metadata is missing required fields: {missing_metadata}.")
+        if metadata.get("lock_status") != "locked":
+            raise DemoError("FINAL E2E NOT VERIFIED: model metadata is not locked.")
     value = threshold.get("threshold")
-    if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or not 0 <= value <= 1:
-        raise DemoError("Threshold must be finite and in [0, 1].")
+    if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or value < 0:
+        raise DemoError("Threshold must be finite and non-negative.")
 
     model = joblib.load(model_path)
     if list(getattr(model, "feature_names_in_", [])) != list(bundle.get("feature_order", [])):
@@ -215,27 +268,43 @@ def validate_development(config: dict, root: Path = ROOT) -> dict:
     }
 
 
-def validate_final(config: dict, root: Path = ROOT) -> dict:
+def validate_final(
+    config: dict,
+    root: Path = ROOT,
+    *,
+    expected_split_hash: str = EXPECTED_SPLIT_HASH,
+) -> dict:
     bundle = config.get("final", {})
+    if not isinstance(bundle, dict):
+        raise DemoError("FINAL E2E NOT VERIFIED: final config block must be a mapping.")
     required = (
         "model_id", "experiment_id", "feature_set", "strategy", "seed", "model_path", "model_sha256",
-        "model_metadata_path", "threshold_path", "split_hash", "lock_status",
+        "model_metadata_path", "threshold_path", "threshold_sha256", "split_hash", "lock_status",
         "model_config_path", "config_sha256", "model_commit",
         "sample_manifest_path", "input_path", "numeric_features", "categorical_features",
         "feature_order", "sample_split", "sample_manifest_sha256", "final_test_protocol_approved",
+        "threshold_rule", "threshold_source",
     )
-    missing = [key for key in required if bundle.get(key) in (None, "", [])]
+    feature_list_fields = {"numeric_features", "categorical_features"}
+    missing = [
+        key for key in required
+        if bundle.get(key) is None
+        or (key not in feature_list_fields and bundle.get(key) in ("", []))
+    ]
     if missing:
         raise DemoError(f"FINAL E2E NOT VERIFIED: final model handoff is incomplete: {missing}")
     if bundle.get("lock_status") != "locked":
         raise DemoError("FINAL E2E NOT VERIFIED: model handoff lock_status must be 'locked'.")
     if bundle.get("sample_split") != "test":
         raise DemoError("Final demo requires a fixed test sample manifest.")
-    if bundle.get("split_hash") != EXPECTED_SPLIT_HASH:
+    if bundle.get("split_hash") != expected_split_hash:
         raise DemoError("Final handoff split hash differs from the current approved split.")
     if bundle.get("final_test_protocol_approved") is not True:
         raise DemoError("Final test protocol has not been approved by the group.")
-    model, metadata, threshold = _load_model_bundle(bundle, root)
+    numeric, categorical, columns = _feature_contract(bundle)
+    if list(bundle.get("feature_order", [])) != columns:
+        raise DemoError("Final feature order differs from the numeric/categorical feature lists.")
+    model, metadata, threshold = _load_model_bundle(bundle, root, strict_final=True)
     model_config_path = resolve_path(root, bundle["model_config_path"])
     if not model_config_path.is_file() or sha256_file(model_config_path) != bundle["config_sha256"]:
         raise DemoError("Final model config is missing or its checksum does not match the locked handoff.")
@@ -246,14 +315,8 @@ def validate_final(config: dict, root: Path = ROOT) -> dict:
         raise DemoError("Final model metadata does not record the locked config checksum.")
     if metadata.get("lock_status") != "locked":
         raise DemoError("FINAL E2E NOT VERIFIED: model metadata is not locked.")
-    if threshold.get("lock_status") != "locked":
-        raise DemoError("FINAL E2E NOT VERIFIED: threshold artifact is not locked.")
     if metadata.get("experiment_id") != bundle.get("experiment_id"):
         raise DemoError("Final experiment ID does not match model metadata.")
-    if threshold.get("threshold_rule") != bundle.get("threshold_rule"):
-        raise DemoError("Final threshold rule does not match the locked handoff.")
-    if threshold.get("threshold_source") != "validation":
-        raise DemoError("Final threshold provenance must identify validation as its source.")
     if metadata.get("test_used_for_selection") is not False:
         raise DemoError("Final handoff must explicitly certify that test was not used for selection.")
     if metadata.get("strategy") != bundle.get("strategy") or metadata.get("seed") != bundle.get("seed"):
@@ -261,7 +324,6 @@ def validate_final(config: dict, root: Path = ROOT) -> dict:
     if list(metadata.get("features", [])) != list(bundle.get("feature_order", [])):
         raise DemoError("Final model metadata must declare the exact fitted feature order.")
 
-    numeric, categorical, columns = _feature_contract(bundle)
     manifest_path = resolve_path(root, bundle["sample_manifest_path"])
     input_path = resolve_path(root, bundle["input_path"])
     if not manifest_path.is_file() or not input_path.is_file():
@@ -283,7 +345,7 @@ def validate_final(config: dict, root: Path = ROOT) -> dict:
 
     split_metadata = json.loads(split_metadata_path.read_text(encoding="utf-8"))
     split_manifest = pd.read_parquet(split_manifest_path, columns=["trans_num", "split"])
-    if split_metadata.get("split_hash") != bundle["split_hash"] or stable_split_hash(split_manifest) != bundle["split_hash"]:
+    if split_metadata.get("split_hash") != bundle["split_hash"] or stable_split_hash(split_manifest) != expected_split_hash:
         raise DemoError("Final sample does not match the verified canonical split hash.")
     test_ids = split_manifest.loc[split_manifest.split.eq("test"), ["trans_num"]]
     membership = manifest[["trans_num"]].merge(test_ids, on="trans_num", how="left", indicator=True, validate="one_to_one")
@@ -312,7 +374,13 @@ def validate_final(config: dict, root: Path = ROOT) -> dict:
     }
 
 
-def run_demo(config: dict, mode: str | None = None, root: Path = ROOT) -> dict:
+def run_demo(
+    config: dict,
+    mode: str | None = None,
+    root: Path = ROOT,
+    *,
+    expected_split_hash: str = EXPECTED_SPLIT_HASH,
+) -> dict:
     mode = mode or config.get("mode")
     started = time.perf_counter()
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
@@ -320,7 +388,7 @@ def run_demo(config: dict, mode: str | None = None, root: Path = ROOT) -> dict:
         if mode == "development":
             prepared = validate_development(config, root)
         elif mode == "final":
-            prepared = validate_final(config, root)
+            prepared = validate_final(config, root, expected_split_hash=expected_split_hash)
         else:
             raise DemoError("Mode must be development or final.")
     except (DemoError, OSError, ValueError, KeyError) as exc:
