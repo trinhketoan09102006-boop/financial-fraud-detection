@@ -1,5 +1,7 @@
 # S2-T08 — Final regression and handoff
 
+> **Latest review:** The two preceding commits (`0c454196edbaf33e46aa7e5a2fd49045207476bd` and `20f9ec8e92e2363d60b7bab56b693465b5aaae4f`) were pushed as reported by Trung and confirmed by remote ref. Failure/blocker entries below are historical where superseded by later updates. Feature order is seven baseline numeric + ten behavioral numeric + two categorical, matching Final Demo. E4–E6 technical handoff is ready; feature importance and cold-start prediction performance remain blocked on model handoff from Tú.
+
 ## Status
 
 - T00 PASS: fetched, local main fast-forwarded to `09cb24ce5be1d8cdffdf3ccd52b6cb74ae3aea42`, created `trung/s2-feature-analysis` at that SHA. Local source/test/manifest/EDA backup and stash documented in `00_GIT_AND_ENVIRONMENT_SETUP.md`.
@@ -33,3 +35,7 @@ All ten failures individually reproduced and classified in `08_REGRESSION_ROOT_C
 ## Final compatibility update
 
 Post-fix update supersedes earlier partial status: upstream fixtures corrected, local split Arrow migration and provenance validated, actual train/validation integration smoke PASS, non-integration 189 passed/2 deselected, full suite 191 passed/0 skipped. `app.cli` data validation PASS; full CLI validate still needs missing model artifact. Independent feature work technically complete for review; model-based importance and cold-start prediction performance remain BLOCKED_BY_MODEL_HANDOFF. No stage/commit/push. See reports 09 and 10.
+
+## Final GitHub review regression
+
+Full suite: **197 passed, 0 failed, 0 skipped**, one pandas warning; non-integration: **195 passed, 2 deselected**. `tests/test_sprint2_trung.py`: 8 passed; migration tests: 2 passed; Final Demo tests: 79 passed. Behavioral validator and `pip check` PASS; split hash unchanged. These results are from the current Python 3.14 environment; cross-version execution has not been verified. The order and label checks were updated without changing feature values or behavioral formulas. The migration module stages conversions only; production installation, backups and rollback were separate operations. E4–E6 technical handoff is ready; feature importance and cold-start prediction performance await Tú's model/predictions.

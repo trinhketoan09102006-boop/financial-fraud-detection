@@ -25,7 +25,7 @@ def prepare_split(transactions, manifest, features, split):
     source = transactions.loc[transactions.trans_num.isin(selected)].copy()
     source['_s2_row'] = range(len(source))
     merged = source.merge(features, on='trans_num', validate='one_to_one', sort=False).sort_values('_s2_row', kind='stable')
-    if len(merged) != len(selected) or merged.is_fraud.isna().any():
+    if len(merged) != len(selected) or merged.is_fraud.isna().any() or not merged.is_fraud.isin([0, 1]).all():
         raise ValueError('Join coverage or labels invalid')
-    columns = numeric + categorical + FEATURES
+    columns = numeric + FEATURES + categorical
     return merged[columns].reset_index(drop=True), merged['is_fraud'].reset_index(drop=True), merged['trans_num'].reset_index(drop=True)

@@ -19,7 +19,7 @@ def fixture_data():
 def test_integration_train_prediction_and_reject_bad_ids():
     df,m=fixture_data(); f=build_behavioral_features(df,m); ft=f[f.trans_num.isin(m.loc[m['split']=='train','trans_num'])]
     X,y,ids=prepare_split(df,m,ft.sample(frac=1,random_state=1),'train')
-    numeric,categorical=load_feature_columns(); assert X.columns.tolist()==numeric+categorical+FEATURES
+    numeric,categorical=load_feature_columns(); assert X.columns.tolist()==numeric+FEATURES+categorical
     assert ids.tolist()==df.trans_num.iloc[:20].tolist() and y.tolist()==df.is_fraud.iloc[:20].tolist()
     model,_=train({'model_id':'lr','seed':42,'numeric_features':numeric+FEATURES,'categorical_features':categorical},X,y)
     pred=prediction_frame(model,X,ids,'lr','train'); assert pred.trans_num.tolist()==ids.tolist() and pred.score.between(0,1).all()
@@ -28,7 +28,7 @@ def test_integration_train_prediction_and_reject_bad_ids():
 
 
 def test_future_mutation_deletion_and_labels_all_features():
-    df,m=fixture_data(); base=build_behavioral_features(df,m).set_index('trans_num'); target=['t0','t1','t2']
+    df,m=fixture_data(); base=build_behavioral_features(df,m).set_index('trans_num'); target=df.loc[df.timestamp < df.timestamp.iloc[-1], 'trans_num'].tolist()
     for change in ('amount','merchant_category','labels','delete_future'):
         modified=df.copy(); mm=m.copy()
         if change=='amount': modified.loc[modified.trans_num=='t29','amt']=99999.
@@ -36,7 +36,7 @@ def test_future_mutation_deletion_and_labels_all_features():
         if change=='labels': modified['is_fraud']=1-modified.is_fraud
         if change=='delete_future': modified=modified.iloc[:-1]; mm=mm.iloc[:-1]
         actual=build_behavioral_features(modified,mm).set_index('trans_num')
-        assert_frame_equal(base.loc[target,FEATURES],actual.loc[target,FEATURES])
+        assert_frame_equal(base.loc[df.trans_num.tolist() if change=='labels' else target,FEATURES],actual.loc[df.trans_num.tolist() if change=='labels' else target,FEATURES])
 
 
 def test_join_preserves_missing_and_train_only_preprocessing():
@@ -58,3 +58,34 @@ def test_join_preserves_missing_and_train_only_preprocessing():
     assert imputer.statistics_[index] == pytest.approx(expected)
     prediction_frame(model, x_val, ids_val, 'lr', 'validation')
     assert imputer.statistics_[index] == pytest.approx(expected)
+
+
+def test_final_demo_feature_contract_and_model_metadata():
+    from app.offline_demo import _feature_contract
+    df, manifest = fixture_data()
+    all_features = build_behavioral_features(df, manifest)
+    selected = all_features[all_features.trans_num.isin(manifest.loc[manifest['split'] == 'train', 'trans_num'])]
+    X, y, _ = prepare_split(df, manifest, selected, 'train')
+    numeric, categorical = load_feature_columns()
+    config = {'numeric_features': numeric + FEATURES, 'categorical_features': categorical}
+    _, _, demo_order = _feature_contract(config)
+    model, _ = train({'model_id': 'lr', 'seed': 42, **config}, X, y)
+    metadata = {'features': demo_order}
+    assert X.columns.tolist() == list(model.feature_names_in_) == demo_order == metadata['features']
+
+
+@pytest.mark.parametrize('corruption', ['label', 'missing_id', 'duplicate_id', 'feature_schema'])
+def test_prepare_split_rejects_invalid_contract(corruption):
+    df, manifest = fixture_data()
+    full = build_behavioral_features(df, manifest)
+    features = full[full.trans_num.isin(manifest.loc[manifest['split'] == 'train', 'trans_num'])].copy()
+    if corruption == 'label':
+        df.loc[0, 'is_fraud'] = 2
+    elif corruption == 'missing_id':
+        df.loc[0, 'trans_num'] = None
+    elif corruption == 'duplicate_id':
+        df.loc[0, 'trans_num'] = df.loc[1, 'trans_num']
+    else:
+        features = features.drop(columns=FEATURES[0])
+    with pytest.raises(ValueError):
+        prepare_split(df, manifest, features, 'train')
