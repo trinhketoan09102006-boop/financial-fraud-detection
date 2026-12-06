@@ -1,0 +1,72 @@
+version: 1
+mode: development
+output_dir: results/sprint2/development
+
+development:
+  label: "DEVELOPMENT MODE - NOT FINAL MODEL"
+  model_id: lgbm
+  feature_set: baseline_v1
+  model_path: artifacts/models/lgbm.joblib
+  model_sha256: 5dc46daeb1e447182ac8926322677dad4d2a05029c05314ee37a7dc04179ffbf
+  model_metadata_path: data/processed/.sprint1_finalization/baseline/run_metadata.json
+  threshold_path: results/evaluation/sparkov/validation/thresholds/lgbm.json
+  split_hash: aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8
+  threshold_rule: ">="
+  numeric_features:
+    - amt
+    - hour
+    - day_of_week
+    - month
+    - is_weekend
+    - age_at_transaction
+    - merchant_distance_km
+  categorical_features:
+    - merchant
+    - category
+  feature_order:
+    - amt
+    - hour
+    - day_of_week
+    - month
+    - is_weekend
+    - age_at_transaction
+    - merchant_distance_km
+    - merchant
+    - category
+  input_path: data/samples/mock_transactions.csv
+  sample_manifest_path: data/samples/mock_split_manifest.csv
+  sample_split: validation
+  split_context: synthetic_validation
+  input_dataset_id: synthetic_mock_v1
+  strategy: none
+  sample_limit: 20
+
+# Final mode deliberately has no fallback. Populate this block only after a
+# locked handoff from the model, imbalance, and evaluation owners.
+final:
+  label: "FINAL MODE"
+  lock_status: pending
+  model_id: null
+  experiment_id: null
+  feature_set: null
+  strategy: null
+  seed: null
+  model_path: null
+  model_sha256: null
+  model_metadata_path: null
+  model_config_path: null
+  config_sha256: null
+  model_commit: null
+  threshold_path: null
+  threshold_sha256: null
+  split_hash: null
+  threshold_rule: ">="
+  threshold_source: validation
+  numeric_features: []
+  categorical_features: []
+  feature_order: []
+  input_path: null
+  sample_manifest_path: null
+  sample_manifest_sha256: null
+  sample_split: null
+  final_test_protocol_approved: false

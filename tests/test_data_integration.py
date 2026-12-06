@@ -15,10 +15,22 @@ ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed" / "transactions.parquet"
 SPLITS = ROOT / "data" / "splits"
+REQUIRED_SPARKOV_ARTIFACTS = (
+    RAW / "fraudTrain.csv",
+    RAW / "fraudTest.csv",
+    ROOT / "docs" / "data_manifest.json",
+    PROCESSED,
+    SPLITS / "split_manifest.parquet",
+    SPLITS / "split_metadata.json",
+    *(SPLITS / f"{name}.parquet" for name in ("train", "validation", "test")),
+)
 
 
-@pytest.mark.skipif(not all((RAW / f).is_file() for f in ("fraudTrain.csv", "fraudTest.csv")), reason="Full raw dataset is not available")
-@pytest.mark.skipif(not PROCESSED.is_file(), reason="Run the full pipeline before integration validation")
+@pytest.mark.integration
+@pytest.mark.skipif(
+    not all(path.is_file() for path in REQUIRED_SPARKOV_ARTIFACTS),
+    reason="Full Sparkov raw, audit, normalized, and split artifacts are not all available",
+)
 def test_full_pipeline_artifacts_preserve_rows_time_contract_and_hashes():
     audit = json.loads((ROOT / "docs" / "data_manifest.json").read_text(encoding="utf-8"))
     finding = next(row for row in audit["findings"] if row["check"] == "UNIX_TIME_STALE_BY_7_CALENDAR_YEARS")

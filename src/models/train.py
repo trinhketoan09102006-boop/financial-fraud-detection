@@ -57,7 +57,13 @@ def train(config, X_train, y_train):
     config_path = config.get("config_path", DEFAULT_CONFIG)
 
     pipeline = Pipeline([
-        ("preprocessor", build_preprocessor()),
+        (
+            "preprocessor",
+            build_preprocessor(
+                numeric_features=config.get("numeric_features"),
+                categorical_features=config.get("categorical_features"),
+            ),
+        ),
         ("classifier", build_model(model_id, seed, config_path)),
     ])
 
