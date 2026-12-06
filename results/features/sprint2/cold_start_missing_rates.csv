@@ -1,0 +1,7 @@
+split,cold,txn_count_1h,txn_count_24h,txn_count_7d,hist_amt_mean,hist_amt_std,amt_ratio,txn_recency,is_new_merchant,is_new_category,hour_deviation
+test,False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+test,True,0.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0
+train,False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+train,True,0.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0
+validation,False,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+validation,True,0.0,0.0,0.0,1.0,1.0,1.0,1.0,0.0,0.0,1.0

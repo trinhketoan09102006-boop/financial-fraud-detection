@@ -1,0 +1,13 @@
+# Upstream compatibility feedback — Toàn / owners
+
+## Observed, reproducible issues
+
+1. Existing manifest (`data/splits/split_manifest.parquet`) has Arrow `large_string` for `trans_num` and `split`; train, validation and test each have ten `large_string` text columns. Main `tests/test_data_integration.py:69` expects `pa.string()`. Processed table and all behavioral feature schemas pass their respective field type checks. Validator for behavioral output alone does not certify upstream schema. `python -m pytest tests/test_data_integration.py::test_full_pipeline_artifacts_preserve_rows_time_contract_and_hashes -q --tb=long` reproduces.
+2. `tests/test_sprint2_cli.py:_write_contract_fixture` uses pandas/PyArrow inferred strings. With pandas 3.1.1 and PyArrow 26, synthetic normalized IDs become `large_string`; `app/cli.py:210` rejects them before tests reach intended cases. Eight failures: happy-path and seven feature corruption cases. Reproduce `python -m pytest tests/test_sprint2_cli.py::test_validate_reports_fixture_behavioral_features_in_contract_order -q --tb=long`.
+3. `tests/test_sprint1_integration_smoke.py:24–38` reads timestamps as `datetime64[us]` in pandas 3.1.1; `src/features/behavioral.py:36–37` requires ns and rejects them. Reproduce `python -m pytest tests/test_sprint1_integration_smoke.py -q --tb=long`.
+
+## Proposed fix and acceptance
+
+Prefer explicit schema conversion in the shared CLI fixture (`pa.string()` / official `dataframe_to_arrow_table`, as appropriate to partial fixture schemas) and convert mock timestamps to timezone-naive `datetime64[ns]` before the behavioral call. Preserve validation strictness; rerun every parameterized corruption case because later behavior has not yet been verified. For production artifacts, consider regeneration from main code or a controlled migration after approval; compare all field values, nulls, time, labels, unique IDs, split membership and hash. On a local temporary copy, official converter retained all row values/nulls and the required split hash, but byte hashes changed. Behavioral metadata binds the old manifest checksum, so migration also requires an approved metadata/provenance plan; no hand edit solely to pass. Preserve old artifacts and secure approval before replacing.
+
+Accept only when schema, ID coverage, label/time integrity, split hash, behavioral metadata/checksums, node-level tests and full suite pass on agreed dependency environment. Existing 3.14 environment was not changed; main 3.13 snapshot may differ, but cross-environment behavior remains unverified. The explicit card ID check from old local mock fix was saved in the protected backup; please review independently.
