@@ -37,6 +37,9 @@ def test_sprint1_mock_pipeline_contracts_join_train_and_validation(tmp_path):
         },
         parse_dates=["timestamp", "dob"],
     )
+    # Pandas may parse CSV timestamps at microsecond resolution. The behavioral
+    # contract requires timezone-naive nanoseconds; convert without shifting time.
+    transactions["timestamp"] = transactions["timestamp"].astype("datetime64[ns]")
     manifest = pd.read_csv(
         "data/samples/mock_split_manifest.csv",
         dtype={"trans_num": "string", "split": "string"},
