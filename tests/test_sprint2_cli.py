@@ -14,6 +14,17 @@ from src.data.split import stable_split_hash
 from src.features.behavioral import FEATURES
 
 
+def _write_fixture_parquet(frame, path):
+    """Normalize inferred text and timestamp types for portable fixtures."""
+    table = pa.Table.from_pandas(frame, preserve_index=False)
+    for i, field in enumerate(table.schema):
+        if pa.types.is_large_string(field.type):
+            table = table.set_column(i, field.name, table.column(i).cast(pa.string(), safe=True))
+        elif pa.types.is_timestamp(field.type) and field.type.unit != "ns":
+            table = table.set_column(i, field.name, table.column(i).cast(pa.timestamp("ns"), safe=True))
+    pq.write_table(table, path)
+
+
 def _write_contract_fixture(root):
     split_rows = {"train": 2, "validation": 1, "test": 1}
     feature_order = ["fixture_numeric", "fixture_category"]
@@ -34,8 +45,8 @@ def _write_contract_fixture(root):
         "timestamp": pd.date_range("2025-01-01", periods=4),
         "source_dataset": ["synthetic"] * 4,
     })
-    pq.write_table(pa.Table.from_pandas(normalized, preserve_index=False), root / "data/processed/transactions.parquet")
-    manifest.to_parquet(root / "data/splits/split_manifest.parquet", index=False)
+    _write_fixture_parquet(normalized, root / "data/processed/transactions.parquet")
+    _write_fixture_parquet(manifest, root / "data/splits/split_manifest.parquet")
     (root / "data/splits/split_metadata.json").write_text(json.dumps({
         "split_hash": split_hash,
         "rows": split_rows,
@@ -43,9 +54,7 @@ def _write_contract_fixture(root):
     }), encoding="utf-8")
     for split, frame in split_frames.items():
         ids = frame["trans_num"].tolist()
-        pd.DataFrame({"trans_num": ids, "split": [split] * len(ids)}).to_parquet(
-            root / f"data/splits/{split}.parquet", index=False
-        )
+        _write_fixture_parquet(pd.DataFrame({"trans_num": ids, "split": [split] * len(ids)}), root / f"data/splits/{split}.parquet")
 
     outputs = {}
     for split, frame in split_frames.items():
@@ -56,7 +65,7 @@ def _write_contract_fixture(root):
             "fixture_category": pd.Series(["a"] * len(ids), dtype="string"),
         })
         output = behavioral_root / f"{split}.parquet"
-        pq.write_table(pa.Table.from_pandas(features, preserve_index=False), output)
+        _write_fixture_parquet(features, output)
         outputs[split] = {"sha256": sha256_file(output)}
     (behavioral_root / "metadata.json").write_text(json.dumps({
         "split_hash": split_hash,
@@ -150,41 +159,41 @@ def test_validate_rejects_corrupt_fixture_contract(tmp_path, corruption, message
         manifest_path = root / "data/splits/split_manifest.parquet"
         manifest = pd.read_parquet(manifest_path)
         manifest.loc[0, "trans_num"] = "changed-id"
-        manifest.to_parquet(manifest_path, index=False)
+        _write_fixture_parquet(manifest, manifest_path)
     elif corruption == "missing_manifest_column":
         manifest_path = root / "data/splits/split_manifest.parquet"
-        pd.DataFrame({"trans_num": ["tr-1"]}).to_parquet(manifest_path, index=False)
+        _write_fixture_parquet(pd.DataFrame({"trans_num": ["tr-1"]}), manifest_path)
     elif corruption == "duplicate_manifest_ids":
         manifest_path = root / "data/splits/split_manifest.parquet"
         manifest = pd.read_parquet(manifest_path)
         manifest.loc[1, "trans_num"] = manifest.loc[0, "trans_num"]
-        manifest.to_parquet(manifest_path, index=False)
+        _write_fixture_parquet(manifest, manifest_path)
     elif corruption == "behavior_metadata_shape":
         metadata_path.write_text("[]", encoding="utf-8")
     elif corruption == "feature_order":
         metadata["feature_order"] = list(reversed(metadata["feature_order"]))
         metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
     elif corruption == "schema":
-        pd.DataFrame({
+        _write_fixture_parquet(pd.DataFrame({
             "trans_num": pd.Series(["te-1"], dtype="string"),
             "fixture_numeric": pd.Series([0], dtype="int32"),
-        }).to_parquet(test_path, index=False)
+        }), test_path)
         metadata["outputs"]["test"]["sha256"] = sha256_file(test_path)
         metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
     elif corruption == "dtype":
-        pd.DataFrame({
+        _write_fixture_parquet(pd.DataFrame({
             "trans_num": pd.Series(["te-1"], dtype="string"),
             "fixture_numeric": pd.Series([0], dtype="int64"),
             "fixture_category": pd.Series(["a"], dtype="string"),
-        }).to_parquet(test_path, index=False)
+        }), test_path)
         metadata["outputs"]["test"]["sha256"] = sha256_file(test_path)
         metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
     elif corruption == "row_count":
-        pd.DataFrame({
+        _write_fixture_parquet(pd.DataFrame({
             "trans_num": pd.Series(["te-1", "te-2"], dtype="string"),
             "fixture_numeric": pd.Series([0, 1], dtype="int32"),
             "fixture_category": pd.Series(["a", "a"], dtype="string"),
-        }).to_parquet(test_path, index=False)
+        }), test_path)
         metadata["outputs"]["test"]["sha256"] = sha256_file(test_path)
         metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
     elif corruption == "duplicate_ids":
