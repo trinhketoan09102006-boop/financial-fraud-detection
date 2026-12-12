@@ -267,3 +267,8 @@ kaggle.json
 /results/sprint2/
 # Sprint 2 behavioral prediction exports
 /results/behavioral/sparkov/*_predictions.csv
+# Behavioral runner staging and destination locks, including custom destinations
+.*.sprint2-*/
+.*.sprint2.lock
+# Generated Sprint 2 handoff archive
+Tu_Sprint2_E4_E6_Handoff.zip

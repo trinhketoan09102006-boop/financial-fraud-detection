@@ -2,10 +2,13 @@
 """Run Sprint 2 behavioral feature experiments E4-E6."""
 
 import argparse
+from contextlib import ExitStack, contextmanager
 import hashlib
 import json
+import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from importlib.metadata import version
 
@@ -36,6 +39,12 @@ EXPECTED_SPLIT_HASH = (
 EXPECTED_ROWS = {
     "train": 1037340,
     "validation": 259335,
+}
+
+EXPECTED_FRAUD = {"train": 5968, "validation": 1538}
+SOURCE_PATHS = {
+    "processed_sha256": "data/processed/transactions.parquet",
+    "manifest_sha256": "data/splits/split_manifest.parquet",
 }
 
 EXPERIMENT_IDS = {
@@ -73,6 +82,26 @@ def git_info():
     return commit, status
 
 
+def verify_source_checksums(feature_metadata):
+    """Bind the feature inputs to the actual files at the approved paths."""
+    if not isinstance(feature_metadata, dict):
+        raise ValueError("Invalid behavioral feature metadata.")
+    inputs = feature_metadata.get("inputs")
+    if not isinstance(inputs, dict):
+        raise ValueError("Missing behavioral input provenance.")
+
+    verified = {}
+    for key, relative_path in SOURCE_PATHS.items():
+        expected = inputs.get(key)
+        if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{64}", expected):
+            raise ValueError(f"Invalid behavioral input SHA-256: {key}")
+        actual = sha256_file(ROOT / relative_path)
+        if actual != expected:
+            raise ValueError(f"Source SHA-256 mismatch: {relative_path}")
+        verified[key] = actual
+    return verified
+
+
 def validate_config(config):
     """Preserve the controlled comparison with Sprint 1."""
     baseline = load_model_config(BASELINE_CONFIG)
@@ -101,7 +130,13 @@ def load_data():
     """Validate artifacts and prepare train/validation inputs."""
     print("Validating data artifacts ...", flush=True)
 
-    contract = validate_data_artifacts()
+    feature_dir = ROOT / "data/features/behavioral_v1"
+    metadata_path = feature_dir / "metadata.json"
+    metadata_bytes = metadata_path.read_bytes()
+    feature_metadata = json.loads(metadata_bytes)
+    verified_inputs = verify_source_checksums(feature_metadata)
+
+    contract = validate_data_artifacts(ROOT)
 
     if contract["data_contract"] != "PASS":
         raise ValueError("Data contract validation failed.")
@@ -110,24 +145,11 @@ def load_data():
         raise ValueError("Behavioral checksum validation failed.")
 
     split_dir = ROOT / "data/splits"
-    feature_dir = ROOT / "data/features/behavioral_v1"
-
-    transactions = pd.read_parquet(
-        ROOT / "data/processed/transactions.parquet"
-    )
-
-    manifest = pd.read_parquet(
-        split_dir / "split_manifest.parquet"
-    )
+    transactions = pd.read_parquet(ROOT / SOURCE_PATHS["processed_sha256"])
+    manifest = pd.read_parquet(ROOT / SOURCE_PATHS["manifest_sha256"])
 
     split_metadata = json.loads(
         (split_dir / "split_metadata.json").read_text(
-            encoding="utf-8"
-        )
-    )
-
-    feature_metadata = json.loads(
-        (feature_dir / "metadata.json").read_text(
             encoding="utf-8"
         )
     )
@@ -183,6 +205,9 @@ def load_data():
         if set(y.unique()) != {0, 1}:
             raise ValueError(f"Invalid labels: {split}")
 
+        if int(y.sum()) != EXPECTED_FRAUD[split]:
+            raise ValueError(f"Unexpected fraud count: {split}")
+
         # Match categorical handling in Sprint 1.
         for column in categorical:
             X[column] = (
@@ -206,13 +231,64 @@ def load_data():
     if train_ids.isin(val_ids).any():
         raise ValueError("Train/validation ID overlap.")
 
+    if metadata_path.read_bytes() != metadata_bytes:
+        raise ValueError("Behavioral metadata changed during data preparation.")
+    verify_source_checksums(feature_metadata)
+
     return (
         prepared,
         numeric,
         categorical,
         split_hash,
         feature_metadata,
+        verified_inputs,
+        hashlib.sha256(metadata_bytes).hexdigest(),
     )
+
+
+@contextmanager
+def stage_publication(output_dir, artifact_dir):
+    """Own both destinations and publish results last as the commit point."""
+    destinations = (output_dir.resolve(), artifact_dir.resolve())
+    output_dir, artifact_dir = destinations
+    if output_dir.is_relative_to(artifact_dir) or artifact_dir.is_relative_to(output_dir):
+        raise ValueError("Output and artifact directories must be disjoint.")
+
+    with ExitStack() as cleanup:
+        stages = {}
+        for destination in sorted(destinations):
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            lock = destination.with_name(f".{destination.name}.sprint2.lock")
+            try:
+                lock.mkdir()
+            except FileExistsError as error:
+                raise FileExistsError(f"Destination is owned by another run: {destination}") from error
+            cleanup.callback(lock.rmdir)
+            if destination.exists() and (
+                not destination.is_dir() or any(destination.iterdir())
+            ):
+                raise FileExistsError(f"Destination is not empty: {destination}")
+            stages[destination] = Path(cleanup.enter_context(TemporaryDirectory(
+                prefix=f".{destination.name}.sprint2-", dir=destination.parent,
+            )))
+
+        yield stages[output_dir], stages[artifact_dir]
+
+        published = []
+        removed_empty = []
+        try:
+            for destination in (artifact_dir, output_dir):
+                if destination.exists():
+                    destination.rmdir()  # Fails if another writer populated it.
+                    removed_empty.append(destination)
+                stages[destination].rename(destination)
+                published.append(destination)
+        except BaseException:
+            for destination in reversed(published):
+                destination.rename(stages[destination])
+            for destination in removed_empty:
+                destination.mkdir(exist_ok=True)
+            raise
 
 
 def run():
@@ -245,39 +321,28 @@ def run():
 
     print("Experiment configuration: PASS", flush=True)
 
-    (
-        prepared,
-        numeric,
-        categorical,
-        split_hash,
-        feature_metadata,
-    ) = load_data()
-
-    X_train, y_train, train_ids = prepared["train"]
-    X_val, y_val, val_ids = prepared["validation"]
-
     if args.check_only:
+        load_data()
         print("SPRINT 2 DATA CHECK: PASS", flush=True)
         return
 
     output_dir = args.output_dir.resolve()
     artifact_dir = args.artifact_dir.resolve()
+    with stage_publication(output_dir, artifact_dir) as (staged_output, staged_artifacts):
+        write_run(config, load_data(), staged_output, staged_artifacts, artifact_dir)
 
-    if output_dir == artifact_dir:
-        raise ValueError("Output and artifact directories must differ.")
+    print("SPRINT 2 BEHAVIORAL RUN COMPLETED", flush=True)
 
-    # Prevent accidental overwrite of existing experiment results.
-    for directory in (output_dir, artifact_dir):
-        if directory.exists() and any(directory.iterdir()):
-            raise FileExistsError(
-                f"Destination is not empty: {directory}"
-            )
+
+def write_run(config, data, output_dir, artifact_dir, final_artifact_dir):
+    (
+        prepared, numeric, categorical, split_hash, feature_metadata,
+        verified_inputs, metadata_sha,
+    ) = data
+    X_train, y_train, _ = prepared["train"]
+    X_val, y_val, val_ids = prepared["validation"]
 
     commit_hash, git_status = git_info()
-
-    output_dir.mkdir(parents=True, exist_ok=True)
-    artifact_dir.mkdir(parents=True, exist_ok=True)
-
     seed = config["experiment"]["seed"]
     config_sha256 = sha256_file(CONFIG_PATH)
     feature_order = numeric + categorical
@@ -328,6 +393,9 @@ def run():
         )
 
         model_path = artifact_dir / f"{model_id}.joblib"
+        published_path = final_artifact_dir / model_path.name
+        if published_path.is_relative_to(ROOT):
+            published_path = published_path.relative_to(ROOT)
 
         predictions.to_csv(
             prediction_path,
@@ -361,9 +429,7 @@ def run():
 
         model_records[model_id] = {
             **record,
-            "model_path": str(model_path.relative_to(ROOT))
-            if model_path.is_relative_to(ROOT)
-            else str(model_path),
+            "model_path": published_path.as_posix(),
             "model_sha256": sha256_file(model_path),
             "prediction_file": prediction_path.name,
             "prediction_sha256": sha256_file(prediction_path),
@@ -403,14 +469,13 @@ def run():
         "base_feature_config_sha256": sha256_file(
             FEATURE_CONFIG
         ),
-        "feature_metadata_sha256": sha256_file(
-            ROOT / "data/features/behavioral_v1/metadata.json"
-        ),
+        "feature_metadata_sha256": metadata_sha,
         "numeric_features": numeric,
         "categorical_features": categorical,
         "feature_order": feature_order,
         "feature_count": len(feature_order),
-        "behavioral_inputs": feature_metadata["inputs"],
+        "behavioral_inputs": verified_inputs,
+        "source_checksum_verification": "verified",
         "behavioral_outputs": {
             split: feature_metadata["outputs"][split]
             for split in ("train", "validation")
@@ -437,9 +502,6 @@ def run():
         json.dumps(metadata, indent=2),
         encoding="utf-8",
     )
-
-    print("SPRINT 2 BEHAVIORAL RUN COMPLETED", flush=True)
-
 
 if __name__ == "__main__":
     run()

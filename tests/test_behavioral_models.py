@@ -2,6 +2,10 @@
 """Tests for Sprint 2 behavioral model experiments."""
 
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
+import json
+from threading import Event
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -11,6 +15,7 @@ from src.features.behavioral import FEATURES
 from src.models.preprocessing import load_feature_columns
 from src.models.train import load_model_config, train
 from src.models.predict import prediction_frame
+from src.models import run_behavioral as runner
 
 from src.models.run_behavioral import (
     CONFIG_PATH,
@@ -102,6 +107,179 @@ def test_sha256_file(tmp_path):
         "ba7816bf8f01cfea414140de5dae2223"
         "b00361a396177a9cb410ff61f20015ad"
     )
+
+
+@pytest.fixture
+def source_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    inputs = {}
+    for key, relative_path in runner.SOURCE_PATHS.items():
+        path = tmp_path / relative_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({"value": [1]}).to_parquet(path)
+        inputs[key] = sha256_file(path)
+    metadata = {"inputs": inputs, "split_hash": runner.EXPECTED_SPLIT_HASH,
+                "feature_order": FEATURES}
+    feature_dir = tmp_path / "data/features/behavioral_v1"
+    feature_dir.mkdir(parents=True)
+    (feature_dir / "metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+    (tmp_path / "data/splits/split_metadata.json").write_text(
+        json.dumps({"split_hash": runner.EXPECTED_SPLIT_HASH}), encoding="utf-8"
+    )
+    return metadata
+
+
+@pytest.mark.parametrize("key", list(runner.SOURCE_PATHS))
+def test_load_data_rejects_modified_source(tmp_path, source_files, key):
+    pd.DataFrame({"value": [2]}).to_parquet(tmp_path / runner.SOURCE_PATHS[key])
+    with pytest.raises(ValueError, match=f"Source SHA-256 mismatch: {runner.SOURCE_PATHS[key]}"):
+        runner.load_data()
+
+
+@pytest.mark.parametrize("inputs", [None, [], {}, {"processed_sha256": "invalid"}])
+def test_reject_invalid_input_provenance(inputs):
+    with pytest.raises(ValueError, match="behavioral input"):
+        runner.verify_source_checksums({"inputs": inputs})
+
+
+def test_load_data_checks_fraud_count(tmp_path, monkeypatch, source_files):
+    monkeypatch.setattr(runner, "validate_data_artifacts", lambda root: {
+        "data_contract": "PASS", "behavioral_checksums": "PASS",
+    })
+    monkeypatch.setattr(runner, "stable_split_hash", lambda manifest: runner.EXPECTED_SPLIT_HASH)
+    monkeypatch.setattr(runner, "EXPECTED_ROWS", {"train": 3, "validation": 3})
+    monkeypatch.setattr(runner, "EXPECTED_FRAUD", {"train": 1, "validation": 1})
+    numeric, categorical = load_feature_columns()
+    for split in ("train", "validation"):
+        pd.DataFrame({"value": [1]}).to_parquet(
+            tmp_path / "data/features/behavioral_v1" / f"{split}.parquet"
+        )
+    labels = pd.Series([0, 0, 1])
+    monkeypatch.setattr(runner, "prepare_split", lambda tx, manifest, features, split: (
+        pd.DataFrame(0, index=range(3), columns=numeric + FEATURES + categorical),
+        labels,
+        pd.Series([f"{split}-{i}" for i in range(3)]),
+    ))
+    assert runner.load_data()[-2] == source_files["inputs"]
+    labels.iloc[0] = 1
+    with pytest.raises(ValueError, match="Unexpected fraud count: train"):
+        runner.load_data()
+
+
+def test_artifact_generation_failure_leaves_destinations_clean(tmp_path, monkeypatch):
+    output, artifacts = tmp_path / "results", tmp_path / "models"
+    output.mkdir()
+    config = load_model_config(CONFIG_PATH)
+    X = pd.DataFrame({"amount": [0, 1]})
+    y, ids = pd.Series([0, 1]), pd.Series(["first", "second"])
+    data = ({"train": (X, y, ids), "validation": (X, y, ids)},
+            ["amount"], [], runner.EXPECTED_SPLIT_HASH, {}, {}, "metadata-sha")
+    model = SimpleNamespace(
+        classes_=[0, 1], predict_proba=lambda X: np.array([[0.9, 0.1], [0.2, 0.8]])
+    )
+    monkeypatch.setattr(runner, "git_info", lambda: ("commit", ""))
+    monkeypatch.setattr(runner, "train", lambda *args: (model, 0.0))
+
+    def fail_dump(model, path):
+        assert (next(tmp_path.glob(".results.sprint2-*")) / "lr_predictions.csv").is_file()
+        path.write_bytes(b"partial model")
+        raise OSError("serialization failed")
+
+    monkeypatch.setattr(runner.joblib, "dump", fail_dump)
+    with pytest.raises(OSError, match="serialization failed"):
+        with runner.stage_publication(output, artifacts) as (staged_output, staged_artifacts):
+            runner.write_run(config, data, staged_output, staged_artifacts, artifacts)
+    assert list(tmp_path.iterdir()) == [output]
+    assert not list(output.iterdir())
+
+
+@pytest.mark.parametrize("shared", ["results", "models"])
+def test_concurrent_runs_cannot_share_a_destination(tmp_path, shared):
+    output, artifacts = tmp_path / "results", tmp_path / "models"
+    entered, release = Event(), Event()
+
+    def first_run():
+        with runner.stage_publication(output, artifacts) as (staged_output, staged_artifacts):
+            (staged_output / "run_metadata.json").write_text("first", encoding="utf-8")
+            (staged_artifacts / "model.joblib").write_bytes(b"first")
+            entered.set()
+            assert release.wait(10)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = pool.submit(first_run)
+        try:
+            assert entered.wait(10)
+            assert not output.exists() and not artifacts.exists()
+            second_output = output if shared == "results" else tmp_path / "other-results"
+            second_artifacts = artifacts if shared == "models" else tmp_path / "other-models"
+            with pytest.raises(FileExistsError, match="owned by another run"):
+                with runner.stage_publication(second_output, second_artifacts):
+                    pytest.fail("Second writer acquired a shared destination")
+        finally:
+            release.set()
+        first.result()
+    assert (output / "run_metadata.json").read_text(encoding="utf-8") == "first"
+    assert (artifacts / "model.joblib").read_bytes() == b"first"
+    assert set(tmp_path.iterdir()) == {output, artifacts}
+
+
+def test_result_publish_failure_rolls_back_models(tmp_path):
+    output, artifacts = tmp_path / "results", tmp_path / "models"
+    with pytest.raises(OSError):
+        with runner.stage_publication(output, artifacts) as (staged_output, staged_artifacts):
+            (staged_artifacts / "model.joblib").write_bytes(b"staged")
+            output.mkdir()
+            (output / "foreign.txt").write_bytes(b"keep")
+    assert not artifacts.exists()
+    assert list(output.iterdir()) == [output / "foreign.txt"]
+    assert (output / "foreign.txt").read_bytes() == b"keep"
+
+
+def test_completed_run_records_verified_inputs_and_portable_model_paths(
+    tmp_path, monkeypatch, synthetic_data
+):
+    X_train, y_train, X_val, ids, numeric, categorical = synthetic_data
+    config = load_model_config(CONFIG_PATH)
+    inputs = {"processed_sha256": "a" * 64, "manifest_sha256": "b" * 64}
+    prepared = {
+        "train": (X_train, y_train, None),
+        "validation": (X_val, y_train.iloc[:len(X_val)], ids),
+    }
+    data = (
+        prepared, numeric, categorical, runner.EXPECTED_SPLIT_HASH,
+        {"outputs": {"train": {}, "validation": {}}}, inputs, "c" * 64,
+    )
+    output, artifacts = tmp_path / "results", tmp_path / "models"
+    monkeypatch.setattr(runner, "ROOT", tmp_path)
+    monkeypatch.setattr(runner, "EXPERIMENT_IDS", {"lr": "E4"})
+    monkeypatch.setattr(runner, "git_info", lambda: ("commit", ""))
+
+    with runner.stage_publication(output, artifacts) as (staged_output, staged_artifacts):
+        runner.write_run(config, data, staged_output, staged_artifacts, artifacts)
+
+    metadata = json.loads((output / "run_metadata.json").read_text(encoding="utf-8"))
+    assert metadata["status"] == "completed"
+    assert metadata["source_checksum_verification"] == "verified"
+    assert metadata["behavioral_inputs"] == inputs
+    assert metadata["feature_metadata_sha256"] == "c" * 64
+    model = metadata["models"]["lr"]
+    assert model["model_path"] == "models/lr.joblib"
+    assert model["model_sha256"] == sha256_file(tmp_path / model["model_path"])
+    assert model["prediction_sha256"] == sha256_file(output / model["prediction_file"])
+    assert metadata["metrics_sha256"] == sha256_file(output / "metrics.csv")
+
+
+@pytest.mark.parametrize("classes,expected", [([1, 0], 0.8), ([0, 1], 0.2)])
+def test_prediction_frame_uses_fraud_class_column(classes, expected):
+    model = SimpleNamespace(classes_=classes, predict_proba=lambda X: np.array([[0.8, 0.2]]))
+    predictions = prediction_frame(model, pd.DataFrame(index=[0]), ["one"], "lr", "validation")
+    assert predictions["score"].tolist() == [expected]
+
+
+def test_prediction_frame_rejects_missing_fraud_class():
+    model = SimpleNamespace(classes_=[0], predict_proba=lambda X: np.array([[1.0]]))
+    with pytest.raises(ValueError):
+        prediction_frame(model, pd.DataFrame(index=[0]), ["one"], "lr", "validation")
 
 
 @pytest.fixture
