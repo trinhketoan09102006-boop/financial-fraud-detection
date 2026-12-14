@@ -1,0 +1,25 @@
+{
+  "run_id": "lr",
+  "model_id": "lr",
+  "feature_set": "baseline_v1",
+  "strategy": "none",
+  "seed": 42,
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "eval_commit": "c079d7a1c55791f08ffec4d9e12b707c9d6e9e63",
+  "method": "target_fpr",
+  "selected_on": "validation",
+  "target_fpr": 0.01,
+  "validation_metrics": {
+    "threshold": 0.03662245650456435,
+    "precision": 0.20975160993560257,
+    "recall": 0.4447334200260078,
+    "f1": 0.28505938737236924,
+    "fpr": 0.00999623734954247,
+    "alert_rate": 0.012574469315749898,
+    "tp": 684,
+    "fp": 2577,
+    "tn": 255220,
+    "fn": 854
+  },
+  "threshold": 0.03662245650456435
+}

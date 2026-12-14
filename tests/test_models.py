@@ -169,3 +169,30 @@ def test_excluded_fields_not_used(sample_data):
     }
 
     assert features.isdisjoint(excluded)
+
+
+def test_explicit_behavioral_features_are_used_by_preprocessor(sample_data):
+    X, y = sample_data
+    X = X.copy()
+    X["txn_count_1h"] = np.arange(len(X), dtype=np.int32)
+    numeric, categorical = load_feature_columns()
+    model, _ = train({
+        "model_id": "lr",
+        "seed": 42,
+        "numeric_features": numeric + ["txn_count_1h"],
+        "categorical_features": categorical,
+    }, X, y)
+
+    fitted = model.named_steps["preprocessor"]
+    assert "txn_count_1h" in fitted.transformers_[0][2]
+    assert np.isfinite(predict_score(model, X)).all()
+
+
+def test_explicit_preprocessor_rejects_id_target_and_incomplete_schema():
+    with pytest.raises(ValueError, match="both numeric_features"):
+        build_preprocessor(numeric_features=["amt"])
+    with pytest.raises(ValueError, match="Excluded fields"):
+        build_preprocessor(
+            numeric_features=["amt", "cc_num"],
+            categorical_features=["merchant"],
+        )

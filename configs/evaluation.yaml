@@ -1,0 +1,18 @@
+version: 1
+
+# Threshold is selected on validation only, then locked before test.
+threshold:
+  method: target_fpr        # target_fpr | max_f1
+  target_fpr: 0.01          # primary operating point (agree with the group)
+  report_fprs: [0.005, 0.01, 0.02]
+
+metrics:
+  primary: pr_auc           # Average Precision
+  secondary: [precision, recall, f1, fpr]
+  reference_only: [roc_auc]
+
+selection_rule:
+  # Choose model A by validation PR-AUC on base + behavioral features;
+  # tie-break by lower FPR, then lower training cost.
+  primary: pr_auc
+  tie_break: [fpr, train_seconds]

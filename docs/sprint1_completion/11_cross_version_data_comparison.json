@@ -1,0 +1,33 @@
+{
+  "rows_compared": 1852394,
+  "protected_fields_exact": [
+    "trans_num",
+    "cc_num",
+    "timestamp",
+    "is_fraud",
+    "source_dataset"
+  ],
+  "non_floating_differences": [],
+  "float_field_differences": {
+    "lat": {
+      "changed_values": 19003,
+      "max_abs_difference": 7.105427357601002e-15
+    },
+    "long": {
+      "changed_values": 19749,
+      "max_abs_difference": 1.4210854715202004e-14
+    },
+    "merch_lat": {
+      "changed_values": 280519,
+      "max_abs_difference": 7.105427357601002e-15
+    },
+    "merch_long": {
+      "changed_values": 205008,
+      "max_abs_difference": 2.842170943040401e-14
+    },
+    "merchant_distance_km": {
+      "changed_values": 1,
+      "max_abs_difference": 3.814697265625e-06
+    }
+  }
+}

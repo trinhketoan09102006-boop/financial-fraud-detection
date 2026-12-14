@@ -1,0 +1,15 @@
+{
+  "environment": "Python 3.11.9 / pandas 3.1.1 / PyArrow 26.0.1",
+  "processed_rows": 1852394,
+  "schema_fields": 25,
+  "normalized_contract_schema": "PASS",
+  "split_rows": {
+    "train": 1037340,
+    "validation": 259335,
+    "test": 555719
+  },
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "cutoff_policy": "nearest_row_count",
+  "split_text_schemas": "PASS",
+  "manifest_text_schema": "PASS"
+}
