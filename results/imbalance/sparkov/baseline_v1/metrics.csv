@@ -1,0 +1,2 @@
+experiment_id,model_id,average_precision,train_seconds,seed,feature_set,strategy,split_hash,commit_hash,train_rows,validation_rows,resampled_train_rows
+E10,lgbm,0.8701980371745276,5.989050500000303,42,baseline_v1,oversampling,aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8,6d81bc73d90f629d42d94d7991b01e52c2907d58,1037340,259335,1134509

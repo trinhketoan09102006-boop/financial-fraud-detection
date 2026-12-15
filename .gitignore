@@ -264,6 +264,7 @@ kaggle.json
 # Prevent future per-transaction prediction exports; existing tracked outputs
 # remain tracked and require a separate team decision to remove.
 /results/imbalance/*/*_predictions.csv
+/results/imbalance/**/*_predictions.csv
 /results/sprint2/
 # Sprint 2 behavioral prediction exports
 /results/behavioral/sparkov/*_predictions.csv

@@ -31,7 +31,9 @@ def train_with_imbalance(config, X_train, y_train, preprocessor=None):
     seed = config.get("seed", imb_cfg.get("seed", 42))
 
     model_cfg = load_model_config(
-        config.get("model_config_path", DEFAULT_MODEL_CONFIG)
+        config.get("model_config_path")
+        or config.get("config_path")
+        or DEFAULT_MODEL_CONFIG
     )
     if model_id not in model_cfg["models"]:
         raise ValueError(f"Missing model config: {model_id}")
@@ -39,7 +41,13 @@ def train_with_imbalance(config, X_train, y_train, preprocessor=None):
     params = dict(model_cfg["models"][model_id])
     params["random_state"] = seed
 
-    prep = build_preprocessor() if preprocessor is None else preprocessor
+    if preprocessor is None:
+        prep = build_preprocessor(
+            numeric_features=config.get("numeric_features"),
+            categorical_features=config.get("categorical_features"),
+        )
+    else:
+        prep = preprocessor
     strategies_cfg = imb_cfg.get("strategies", {})
 
     started = time.perf_counter()
@@ -66,6 +74,10 @@ def train_with_imbalance(config, X_train, y_train, preprocessor=None):
         )
     elif strategy == "class_weight":
         X_fit, y_fit = X_train_t, y_train
+        if model_id == "lgbm":
+            # Remove conflicting class-weighting keys before setting scale_pos_weight.
+            params.pop("class_weight", None)
+            params.pop("is_unbalance", None)
         params.update(
             get_class_weight_params(
                 model_id, y_train, strategies_cfg.get("class_weight")
