@@ -1,0 +1,2 @@
+experiment_id,model_id,strategy,before_total,before_neg,before_pos,before_pos_rate,after_total,after_neg,after_pos,after_pos_rate
+E10,lgbm,oversampling,1037340,1031372,5968,0.005753176393467908,1134509,1031372,103137,0.09090893064753122
