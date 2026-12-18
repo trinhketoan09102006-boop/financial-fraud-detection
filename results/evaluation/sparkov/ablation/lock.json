@@ -1,0 +1,64 @@
+{
+  "locked_utc": "2026-12-18T11:31:52+00:00",
+  "dataset": "sparkov",
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "commit_hash": "c0e4425a1d387c45981765bd9a9df95ae1b7343f",
+  "model_A": "lgbm",
+  "strategy_B": "oversampling",
+  "threshold_method": "target_fpr",
+  "target_fpr": 0.01,
+  "selected_on": "validation",
+  "models": {
+    "M1": {
+      "experiment_id": "E3",
+      "feature_set": "baseline_v1",
+      "strategy": "none",
+      "threshold": 0.016409284649135693,
+      "validation_pr_auc": 0.8801871236611934,
+      "validation_recall": 0.9427828348504551,
+      "validation_fpr": 0.00999623734954247,
+      "model_path": "artifacts/models/ablation/sparkov/M1.joblib",
+      "model_sha256": "dc0cb6162a613019e7433edc4a7c06eb67dfdb08feeac72029d2ed6559875854",
+      "validation_predictions_sha256": "dede2d55b2261f7d60ac91f2059674455fe9dcc6e2a406283c3114aac69265c4"
+    },
+    "M2": {
+      "experiment_id": "E6",
+      "feature_set": "behavioral_v1",
+      "strategy": "none",
+      "threshold": 0.011129475122569467,
+      "validation_pr_auc": 0.8950904427038952,
+      "validation_recall": 0.9525357607282184,
+      "validation_fpr": 0.00999623734954247,
+      "model_path": "artifacts/models/ablation/sparkov/M2.joblib",
+      "model_sha256": "98194af9f8680bb16afd8a344899d96d9ee6e035fcc879068850c2df3ad32944",
+      "validation_predictions_sha256": "102a8830a2d4d953ac168e3e6cf5562a4933d15392c00efe5d7b43900e014f1c"
+    },
+    "M3": {
+      "experiment_id": "E10",
+      "feature_set": "baseline_v1",
+      "strategy": "oversampling",
+      "threshold": 0.3075779263150685,
+      "validation_pr_auc": 0.8701980371745276,
+      "validation_recall": 0.9453836150845254,
+      "validation_fpr": 0.009980721265181519,
+      "model_path": "artifacts/models/ablation/sparkov/M3.joblib",
+      "model_sha256": "7984e34c271dee42676528bb8ec89fff83ad97d835d6ab9397591392f7af57ef",
+      "validation_predictions_sha256": "fb2e6092771a94718c78b5f1b7fa19741f6643d36cce9d10d42966f44ee61815"
+    },
+    "M4": {
+      "experiment_id": "E8",
+      "feature_set": "behavioral_v1",
+      "strategy": "oversampling",
+      "threshold": 0.22420933871803603,
+      "validation_pr_auc": 0.9007820772792122,
+      "validation_recall": 0.9525357607282184,
+      "validation_fpr": 0.00999623734954247,
+      "model_path": "artifacts/models/ablation/sparkov/M4.joblib",
+      "model_sha256": "fd70d15cb96605c0434bc17ea58d64fabe501d1419634d4a7503d83627fb7b4f",
+      "validation_predictions_sha256": "84cf2b34298fd88a07fafac215fc53f474de84cc7ddb970f7cf5d79a21c480f7"
+    }
+  },
+  "test_evaluated": true,
+  "test_evaluated_utc": "2026-12-18T11:43:05+00:00",
+  "test_results_sha256": "50500e9a35ee7c7cbad334e63cfa689e0f9ffc2a7d752861f6d7b2602a4b81ca"
+}

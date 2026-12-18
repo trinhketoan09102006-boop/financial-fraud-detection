@@ -1,0 +1,25 @@
+{
+  "config": "M2",
+  "experiment_id": "E6",
+  "model_id": "lgbm",
+  "feature_set": "behavioral_v1",
+  "strategy": "none",
+  "seed": 42,
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "method": "target_fpr",
+  "selected_on": "validation",
+  "target_fpr": 0.01,
+  "validation_metrics": {
+    "threshold": 0.011129475122569467,
+    "precision": 0.3624443344878773,
+    "recall": 0.9525357607282184,
+    "f1": 0.525089605734767,
+    "fpr": 0.00999623734954247,
+    "alert_rate": 0.01558601808471668,
+    "tp": 1465,
+    "fp": 2577,
+    "tn": 255220,
+    "fn": 73
+  },
+  "threshold": 0.011129475122569467
+}
