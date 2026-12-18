@@ -1,0 +1,8 @@
+group,outcome,count
+fraud,cả M1 và M4 bắt được,1922
+fraud,chỉ M4 bắt được,72
+fraud,chỉ M1 bắt được,47
+fraud,cả hai bỏ sót,104
+normal,cả hai báo nhầm,2687
+normal,chỉ M4 báo nhầm,2380
+normal,chỉ M1 báo nhầm,2428

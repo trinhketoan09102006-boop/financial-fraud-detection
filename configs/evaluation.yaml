@@ -16,3 +16,27 @@ selection_rule:
   # tie-break by lower FPR, then lower training cost.
   primary: pr_auc
   tie_break: [fpr, train_seconds]
+# Sprint 2 ablation (R5 / G4). A and B were chosen on validation only:
+#   A = lgbm          (E6: highest validation PR-AUC on base + behavioral)
+#   B = oversampling  (E8: highest validation PR-AUC among E7–E9)
+# Same LightGBM parameters for all four; only feature set and B change.
+ablation:
+  model_id: lgbm
+  strategy_b: oversampling
+  configs:
+    M1: {feature_set: baseline_v1, strategy: none, experiment_id: E3, reported_validation_ap: 0.8801871236611934}
+    M2: {feature_set: behavioral_v1, strategy: none, experiment_id: E6, reported_validation_ap: 0.8950904427038952}
+    M3: {feature_set: baseline_v1, strategy: oversampling, experiment_id: E10, reported_validation_ap: 0.8701980371745276}
+    M4: {feature_set: behavioral_v1, strategy: oversampling, experiment_id: E8, reported_validation_ap: 0.9007820772792122}
+  # Retrained models must reproduce the reported validation AP.
+  ap_warn_tolerance: 1.0e-6
+  ap_fail_tolerance: 1.0e-3
+  comparisons:
+    RQ1a: [M1, M2]   # behavioral features, no balancing
+    RQ1b: [M3, M4]   # behavioral features, with B
+    RQ2a: [M1, M3]   # balancing B, base features
+    RQ2b: [M2, M4]   # balancing B, base + behavioral
+    RQ3:  [M1, M4]   # research goal: full system vs baseline
+  bootstrap:
+    n: 500
+    seed: 42
