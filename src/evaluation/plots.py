@@ -143,7 +143,7 @@ def plot_confusion_matrices(rows, out_path, title="Confusion matrix tại ngư�
 
     cmap = matplotlib.colors.LinearSegmentedColormap.from_list("seq_blue", SEQ_BLUE)
     n = len(rows)
-    cols = min(n, 3)
+    cols = 2 if n == 4 else min(n, 3)
     nrows = int(np.ceil(n / cols))
     fig, axes = plt.subplots(nrows, cols, figsize=(3.2 * cols, 3.0 * nrows), dpi=150,
                              squeeze=False)

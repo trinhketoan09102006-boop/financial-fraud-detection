@@ -273,3 +273,7 @@ kaggle.json
 .*.sprint2.lock
 # Generated Sprint 2 handoff archive
 Tu_Sprint2_E4_E6_Handoff.zip
+
+# Sprint 2 ablation: large prediction exports and mock/dry-run outputs
+/results/evaluation/*/ablation/predictions/
+/results/evaluation/mock/
