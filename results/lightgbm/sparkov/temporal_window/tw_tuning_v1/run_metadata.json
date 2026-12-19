@@ -1,0 +1,367 @@
+{
+  "status": "completed",
+  "run_id": "tw_tuning_v1",
+  "analysis": "temporal_window",
+  "protocol": {
+    "split_method": "temporal",
+    "cutoff_policy": "nearest_row_count",
+    "fit_fraction": 0.8,
+    "tuning_fraction": 0.2,
+    "development_holdout": "validation",
+    "test_allowed": false,
+    "threshold_source": "tuning",
+    "threshold_method": "target_fpr",
+    "target_fpr": 0.01,
+    "primary_metric": "average_precision"
+  },
+  "windows": {
+    "TW0": [],
+    "TW1": [
+      "txn_count_1h"
+    ],
+    "TW2": [
+      "txn_count_24h"
+    ],
+    "TW3": [
+      "txn_count_7d"
+    ],
+    "TW4": [
+      "txn_count_1h",
+      "txn_count_24h",
+      "txn_count_7d"
+    ]
+  },
+  "reused_experiments": {
+    "TW0": "FA0",
+    "TW4": "FA1"
+  },
+  "new_fit_count": 3,
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "development_split_hash": "231fa081d3e64218044c5993b8469cdb329e7905ffed6878f9435b9ac155b4d6",
+  "cutoff": "2019-12-10T17:40:35",
+  "fit_rows": 829872,
+  "tuning_rows": 207468,
+  "development_holdout_evaluated": false,
+  "test_used": false,
+  "commit_hash": "48798488add334660ba8c1293cc7b9b74ecd1fbe",
+  "git_status": "M requirements.txt\n?? configs/models/lightgbm_optimization.yaml\n?? configs/models/lightgbm_optuna.yaml\n?? configs/models/lightgbm_sensitivity.yaml\n?? results/lightgbm/\n?? src/models/lightgbm_study.py\n?? src/models/run_feature_ablation.py\n?? src/models/run_optimization.py\n?? src/models/run_sensitivity.py\n?? src/models/run_temporal_window.py\n?? tests/test_lightgbm_optimization.py",
+  "input_hashes": {
+    "configs/models/lightgbm_optimization.yaml": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+    "configs/models/behavioral.yaml": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2",
+    "data/splits/train.parquet": "13d89e868c3d48008de2900370a2465edc80ccacc6e0fb3493badc041089ab6f",
+    "data/features/behavioral_v1/train.parquet": "be2ade4429423c24e2217d879f59cae74273b03aba2050befe1bb5f0fb907568",
+    "src/models/lightgbm_study.py": "8c5b2996b52ce3708a05ed64272fba52ab88e636825f2bb1f96bed8f4eb379ad",
+    "src/models/run_temporal_window.py": "1b1955d7e0fed3105dffaa00bd903a2e55bd96f3307d92c004fa34b5dcfdd380",
+    "src/models/run_sensitivity.py": "0b427c3bff43383c4196ab55450475dbf4e692fa508223eadc281406273e9a13",
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/feature_ablation.csv": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/run_metadata.json": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda"
+  },
+  "source_hashes": {
+    "processed_sha256": "fba0cc9939541297ce2a12d38cda513d8e3857b2d0594f58cbeab7f2c9b3b375",
+    "manifest_sha256": "b133b4ccdcfbbc609821c43eade91791f1440891890dde7fe854f21c7a4447ff"
+  },
+  "versions": {
+    "python": "3.11.9",
+    "pandas": "3.1.1",
+    "numpy": "2.4.6",
+    "pyarrow": "26.0.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "joblib": "1.6.0"
+  },
+  "metrics_sha256": "3c223ddc2eacfce172b09e743c48fe01a9bf64336afcf859ffb92aaf182f00c5",
+  "models": {
+    "TW0": {
+      "features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "merchant",
+        "category"
+      ],
+      "numeric_features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km"
+      ],
+      "categorical_features": [
+        "merchant",
+        "category"
+      ],
+      "params": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 100,
+        "n_jobs": 4,
+        "num_leaves": 15,
+        "objective": null,
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 1.0,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbosity": -1
+      },
+      "threshold": 0.02217472907853809,
+      "threshold_source": "tuning",
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA0.joblib",
+      "model_sha256": "aee7f4cb8981af1c012f4c02498a634939e4401167d0719c91c5ce0da145a5be",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/predictions/FA0_tuning.csv",
+      "prediction_sha256": "a9285a43e36d6d0be3f757df794dbc3044b916daca7c5a61da8d0a151b88191a",
+      "config_path": "configs/models/behavioral.yaml",
+      "config_sha256": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2"
+    },
+    "TW1": {
+      "features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_1h",
+        "merchant",
+        "category"
+      ],
+      "numeric_features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_1h"
+      ],
+      "categorical_features": [
+        "merchant",
+        "category"
+      ],
+      "params": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 100,
+        "n_jobs": 4,
+        "num_leaves": 15,
+        "objective": null,
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 1.0,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbosity": -1
+      },
+      "threshold": 0.02084503366430912,
+      "threshold_source": "tuning",
+      "model_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/TW1.joblib",
+      "model_sha256": "840ed785f615d65eae5493479e6adcfe2cf3d5177038ea3a4a90ec94b57747d8",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/predictions/TW1_tuning.csv",
+      "prediction_sha256": "b79ec7abc850aad03cc98c2bdd18b039699abb6cbc2e2f566985226b1b719abc",
+      "config_path": "configs/models/behavioral.yaml",
+      "config_sha256": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2"
+    },
+    "TW2": {
+      "features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_24h",
+        "merchant",
+        "category"
+      ],
+      "numeric_features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_24h"
+      ],
+      "categorical_features": [
+        "merchant",
+        "category"
+      ],
+      "params": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 100,
+        "n_jobs": 4,
+        "num_leaves": 15,
+        "objective": null,
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 1.0,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbosity": -1
+      },
+      "threshold": 0.01955001528279529,
+      "threshold_source": "tuning",
+      "model_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/TW2.joblib",
+      "model_sha256": "379b827cfd8553f9329e4edde267333f57808889027bffe6e5a36f3a1218049b",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/predictions/TW2_tuning.csv",
+      "prediction_sha256": "c827f27c9e727301a947ae4f30c2d4ff7c543a1e315294dd557cf38399250cd3",
+      "config_path": "configs/models/behavioral.yaml",
+      "config_sha256": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2"
+    },
+    "TW3": {
+      "features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_7d",
+        "merchant",
+        "category"
+      ],
+      "numeric_features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_7d"
+      ],
+      "categorical_features": [
+        "merchant",
+        "category"
+      ],
+      "params": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 100,
+        "n_jobs": 4,
+        "num_leaves": 15,
+        "objective": null,
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 1.0,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbosity": -1
+      },
+      "threshold": 0.015092824180786758,
+      "threshold_source": "tuning",
+      "model_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/TW3.joblib",
+      "model_sha256": "7d14290f7f7016244b7ad4d45ee1d1e334e55a1e25eec20821348ebc9eab1ada",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/predictions/TW3_tuning.csv",
+      "prediction_sha256": "8559f3f50a70dad1a2ad84edb73ef056ac0bb75e3a1d76ec1898e49e65c05159",
+      "config_path": "configs/models/behavioral.yaml",
+      "config_sha256": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2"
+    },
+    "TW4": {
+      "features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_1h",
+        "txn_count_24h",
+        "txn_count_7d",
+        "merchant",
+        "category"
+      ],
+      "numeric_features": [
+        "amt",
+        "hour",
+        "day_of_week",
+        "month",
+        "is_weekend",
+        "age_at_transaction",
+        "merchant_distance_km",
+        "txn_count_1h",
+        "txn_count_24h",
+        "txn_count_7d"
+      ],
+      "categorical_features": [
+        "merchant",
+        "category"
+      ],
+      "params": {
+        "boosting_type": "gbdt",
+        "class_weight": null,
+        "colsample_bytree": 1.0,
+        "importance_type": "split",
+        "learning_rate": 0.05,
+        "max_depth": -1,
+        "min_child_samples": 20,
+        "min_child_weight": 0.001,
+        "min_split_gain": 0.0,
+        "n_estimators": 100,
+        "n_jobs": 4,
+        "num_leaves": 15,
+        "objective": null,
+        "random_state": 42,
+        "reg_alpha": 0.0,
+        "reg_lambda": 0.0,
+        "subsample": 1.0,
+        "subsample_for_bin": 200000,
+        "subsample_freq": 0,
+        "verbosity": -1
+      },
+      "threshold": 0.013468187666468298,
+      "threshold_source": "tuning",
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA1.joblib",
+      "model_sha256": "7f698bd031922edf91436c2f79e071718ea444d5a805f8366f48edd2657b79f3",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/predictions/FA1_tuning.csv",
+      "prediction_sha256": "45a2d5afe969a336eb12f3292061f1c1629daa239925fab8b589d41170b652fc",
+      "config_path": "configs/models/behavioral.yaml",
+      "config_sha256": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2"
+    }
+  }
+}
