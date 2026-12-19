@@ -1,0 +1,205 @@
+{
+  "study_id": "lightgbm_extended_v1",
+  "status": "completed",
+  "study_lock_path": "results/lightgbm/sparkov/study_locks/lightgbm_extended_v1.json",
+  "study_lock_sha256": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d",
+  "original_test_lock_sha256": "f80289afa5ad01b65ee531f68e4b69930092ca099424735cae698f229703ef42",
+  "protocol": {
+    "split_method": "temporal",
+    "cutoff_policy": "nearest_row_count",
+    "fit_fraction": 0.8,
+    "tuning_fraction": 0.2,
+    "development_holdout": "validation",
+    "test_allowed": false,
+    "threshold_source": "tuning",
+    "threshold_method": "target_fpr",
+    "target_fpr": 0.01,
+    "primary_metric": "average_precision"
+  },
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "development_split_hash": "231fa081d3e64218044c5993b8469cdb329e7905ffed6878f9435b9ac155b4d6",
+  "selected_candidates": {
+    "best_ofat": "S04",
+    "best_optuna_trial": 0
+  },
+  "study_references": {
+    "feature_ablation": "FA0",
+    "sensitivity": "S00",
+    "optimization": "FA5",
+    "temporal_window": "TW0"
+  },
+  "holdout_rows": 259335,
+  "holdout_fraud": 1538,
+  "evaluation_rows": 34,
+  "unique_models": 30,
+  "new_fit_count": 0,
+  "test_used": false,
+  "development_holdout_evaluated": true,
+  "threshold_source": "tuning",
+  "holdout_data_sha256": {
+    "data/splits/validation.parquet": "79c5123af68a7e1e17e656daab9f8efa0c2bb5033482421ed994ebd86ace32ce",
+    "data/features/behavioral_v1/validation.parquet": "0b46226cc984cf5f84585d6595953aa8ae2b3c9f9ada67f2aa346d3c0059e7a5"
+  },
+  "metrics_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+  "versions": {
+    "python": "3.11.9",
+    "pandas": "3.1.1",
+    "numpy": "2.4.6",
+    "pyarrow": "26.0.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0",
+    "joblib": "1.6.0"
+  },
+  "predictions": [
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA0.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/feature_ablation_FA0_holdout.csv",
+      "prediction_sha256": "0965001b3019dd9649422ee8d79d78eccb5c45a782bcb49b89baf4cb461b26f3"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA1.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/feature_ablation_FA1_holdout.csv",
+      "prediction_sha256": "f5d1351f1b00d91a32e8fcb0bcde1041b23f5386cf45685296cbdc3de434b79f"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA2.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/feature_ablation_FA2_holdout.csv",
+      "prediction_sha256": "1f801bac7811e7cc6a3c5bd063590c742ec9b6795d636ec56ba46595c5be0641"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA3.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/feature_ablation_FA3_holdout.csv",
+      "prediction_sha256": "568ba2168a6da59a17289150affc2e543a7f02f102d16f1f44ba57347236b00a"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA4.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/feature_ablation_FA4_holdout.csv",
+      "prediction_sha256": "477b7366ce00edab004fe25578781a3d1fbc0ddc9cded994d377fa73249c2d08"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/feature_ablation/fa_tuning_v1/FA5.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/feature_ablation_FA5_holdout.csv",
+      "prediction_sha256": "9ddc3a3d560d5a8a77631d37cd92bec100e31aefa90352eab9f8e056960e9fa0"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S01.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S01_holdout.csv",
+      "prediction_sha256": "dbe0095f6fc5260bde0948e0ce4918aa20cc280a042063ae8e10ac7170cf9d32"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S02.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S02_holdout.csv",
+      "prediction_sha256": "b8641cd95e050e9eebd9698d501ecbb8334ec58332789a0616f3936d04809c6c"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S03.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S03_holdout.csv",
+      "prediction_sha256": "3122eb1a290ff19d829e868b1e2d425bc0e2d7e6f11925e1b443fd3d99be7e9c"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S04.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S04_holdout.csv",
+      "prediction_sha256": "315a6fa8eb0388b46efaebddd564755440a89a411f62cf38ba82ba66fff0554e"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S05.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S05_holdout.csv",
+      "prediction_sha256": "44069c3312b0a9bc256194d22984b2e5bff84903bbce797dcf04b4b3c2823f82"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S06.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S06_holdout.csv",
+      "prediction_sha256": "af7738b7f8f84749c40241d6e96a14066ca0168246ff54ef04f245d71753c2ad"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S07.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S07_holdout.csv",
+      "prediction_sha256": "65ce75c7a306235fe3604f6d56f61c55099a206fc06bbdb1eec63e4e12db153e"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S08.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S08_holdout.csv",
+      "prediction_sha256": "cec4f5740a1dbd0f97c495de173a5a6f5830475a14a24f8fe68a2d14d946646b"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S09.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S09_holdout.csv",
+      "prediction_sha256": "ab3a7480016b40953327f145bd3ebffc6bf422b145b5c58a708542f135a4d522"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S10.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S10_holdout.csv",
+      "prediction_sha256": "fe1c15e45379132b3688bfd41b3682960d5be312a8009ac2fe23b81b78774467"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S11.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S11_holdout.csv",
+      "prediction_sha256": "defaf6222619c8efbac0c3e054757a64a71259a8cd2f71b3a2860b990578081b"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S12.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S12_holdout.csv",
+      "prediction_sha256": "ae6b878d6c1f01cf69fa2392bf6b975cdb129e7b24cbfd9f7b61acf4cd49d16d"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S13.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S13_holdout.csv",
+      "prediction_sha256": "ea1f75eff7cd9c2ecfa0addec6fd1ec98ef776a18e6c1eea7851882645337cb2"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S14.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S14_holdout.csv",
+      "prediction_sha256": "b65c8b839f23d45cdfa7a7c63e9ce6bf55010399b2fb1df336987ceac539e674"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S15.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S15_holdout.csv",
+      "prediction_sha256": "f43c18ce44d1acf189b8c71b333102bd1e447f11f34cf20e6c2c8451108dddff"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S16.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S16_holdout.csv",
+      "prediction_sha256": "734c8b436d7af504d6e3251f865f7a097684c518aa7ed4626bd308e4281e2b51"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S17.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S17_holdout.csv",
+      "prediction_sha256": "be00b390946fe51a4c511c7864fd4a1eb106e4ac712916391b9d37d9230a591d"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S18.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S18_holdout.csv",
+      "prediction_sha256": "335b016db07433ac1a1171e41e407d4db124111c98b1bfead7254ba0c43235de"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S19.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S19_holdout.csv",
+      "prediction_sha256": "d8318250f6b0b589b711e5c6e8235bfb653fa81d205282cb55c5b1d33f71f4cf"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/S20.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/sensitivity_S20_holdout.csv",
+      "prediction_sha256": "ac61575c6f8f275083c32f20a7dc30de36cc02cf0e93d235dd06aa0556d235cc"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/optimization/optuna_tuning_v1/best_model.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/optimization_OPTUNA_BEST_holdout.csv",
+      "prediction_sha256": "8d60b00fa86d470ab8e631967d1f11f19bd8c46d35b0c90569aca2156fc6a4a4"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/TW1.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/temporal_window_TW1_holdout.csv",
+      "prediction_sha256": "1cad7a190b9702cfe9bae84ca87fa96b7a0421f19dc1295fbe0511207c58cbb9"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/TW2.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/temporal_window_TW2_holdout.csv",
+      "prediction_sha256": "9ac24ef70c32fdaec528d1f37404f14210b50d54b5a530f859948b7c53fbd079"
+    },
+    {
+      "model_path": "artifacts/models/lightgbm/sparkov/temporal_window/tw_tuning_v1/TW3.joblib",
+      "prediction_path": "artifacts/models/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/predictions/temporal_window_TW3_holdout.csv",
+      "prediction_sha256": "6e2e39da932fc94c435e067a14a7a226ea32daecc4055a306f64df6a9edece78"
+    }
+  ]
+}

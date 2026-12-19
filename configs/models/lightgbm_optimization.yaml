@@ -1,0 +1,53 @@
+
+version: 1
+
+experiment:
+  name: lightgbm_extended_study
+  dataset: sparkov
+  model_id: lgbm
+  seed: 42
+  sampling_strategy: none
+  reference_config: configs/models/behavioral.yaml
+
+protocol:
+  split_method: temporal
+  cutoff_policy: nearest_row_count
+  fit_fraction: 0.8
+  tuning_fraction: 0.2
+  development_holdout: validation
+  test_allowed: false
+  threshold_source: tuning
+  threshold_method: target_fpr
+  target_fpr: 0.01
+  primary_metric: average_precision
+
+feature_groups:
+  frequency:
+    - txn_count_1h
+    - txn_count_24h
+    - txn_count_7d
+
+  amount:
+    - hist_amt_mean
+    - hist_amt_std
+    - amt_ratio
+
+  temporal:
+    - txn_recency
+    - hour_deviation
+
+  novelty:
+    - is_new_merchant
+    - is_new_category
+
+feature_ablation:
+  FA0: []
+  FA1: [frequency]
+  FA2: [amount]
+  FA3: [temporal]
+  FA4: [novelty]
+  FA5: [frequency, amount, temporal, novelty]
+
+output:
+  directory: results/lightgbm/sparkov
+  overwrite: false

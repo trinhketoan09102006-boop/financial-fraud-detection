@@ -1,0 +1,37 @@
+{
+  "trial_number": 0,
+  "tuning_ap": 0.9402106503591915,
+  "trial_params": {
+    "max_depth": 6,
+    "num_leaves": 62,
+    "learning_rate": 0.05395030966670229,
+    "n_estimators": 319,
+    "min_child_samples": 48,
+    "reg_alpha": 1.5599452033620265,
+    "reg_lambda": 0.5808361216819946
+  },
+  "effective_params": {
+    "boosting_type": "gbdt",
+    "class_weight": null,
+    "colsample_bytree": 1.0,
+    "importance_type": "split",
+    "learning_rate": 0.05395030966670229,
+    "max_depth": 6,
+    "min_child_samples": 48,
+    "min_child_weight": 0.001,
+    "min_split_gain": 0.0,
+    "n_estimators": 319,
+    "n_jobs": 4,
+    "num_leaves": 62,
+    "objective": null,
+    "random_state": 42,
+    "reg_alpha": 1.5599452033620265,
+    "reg_lambda": 0.5808361216819946,
+    "subsample": 1.0,
+    "subsample_for_bin": 200000,
+    "subsample_freq": 0,
+    "verbosity": -1
+  },
+  "threshold": 0.007811157904640403,
+  "threshold_source": "tuning"
+}
