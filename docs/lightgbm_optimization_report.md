@@ -98,7 +98,7 @@ Các nhóm đặc trưng behavioral:
 | FA4 | 0.871749 | 0.883542 | +0.046559 |
 | FA5 | 0.887639 | 0.894938 | +0.057955 |
 
-![Behavioral Feature Ablation](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v2/01_feature_ablation.png)
+![Behavioral Feature Ablation](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/01_feature_ablation.png)
 
 ### 3.3. Nhận xét
 
@@ -153,7 +153,7 @@ Reference sử dụng:
 | min_child_samples | 100 | 0.909315 | 0.908436 |
 | reg_lambda | 0.1 | 0.912289 | 0.913007 |
 
-![Parameter Sensitivity](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v2/02_parameter_sensitivity.png)
+![Parameter Sensitivity](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/02_parameter_sensitivity.png)
 
 ### 4.3. Nhận xét
 
@@ -227,7 +227,7 @@ Threshold được cố định từ tuning:
 
 `0.007811157904640403`
 
-![Optuna History](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v2/03_optuna_history.png)
+![Optuna History](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/03_optuna_history.png)
 
 ### 5.3. So sánh với reference
 
@@ -300,7 +300,7 @@ TW0 tái sử dụng FA0 và TW4 tái sử dụng FA1.
 
 Chỉ TW1, TW2 và TW3 cần huấn luyện mới.
 
-![Temporal Window Analysis](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v2/04_temporal_window.png)
+![Temporal Window Analysis](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/04_temporal_window.png)
 
 ### 6.2. Nhận xét
 
@@ -323,7 +323,7 @@ cung cấp thông tin bổ sung cho mô hình.
 | S04 | 0.928846 | 0.924822 |
 | Optuna Best | 0.940211 | 0.938160 |
 
-![Model Comparison](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v2/05_model_comparison.png)
+![Model Comparison](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/05_model_comparison.png)
 
 So với FA0, cấu hình Optuna cải thiện holdout AP
 khoảng 10.12 điểm phần trăm.
@@ -394,7 +394,7 @@ Thư mục gốc:
 - `optimization/optuna_tuning_v1/`
 - `temporal_window/tw_tuning_v1/`
 - `development_holdout/lightgbm_extended_v1/`
-- `figures/lightgbm_extended_v1_v2/`
+- `figures/lightgbm_extended_v1_v3/`
 
 ### 8.1. Kiểm tra kết quả từ GitHub
 
@@ -409,10 +409,20 @@ python -m src.models.plot_lightgbm_study
 ```
 
 Lệnh đầu kiểm tra bốn CSV với metadata của từng lần chạy và đối chiếu AP
-tuning của FA5. Lệnh cuối tạo sáu ảnh và `figure_manifest.json` trong
-`results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/`. Hình thứ sáu
-là ma trận nhầm lẫn với tỷ lệ tính theo từng nhãn thực tế. Script từ chối
-ghi đè thư mục đã có. Năm hình v2 trong báo cáo vẫn được giữ nguyên.
+tuning của FA5. Lệnh cuối tái tạo sáu biểu đồ và figure_manifest.json
+trong thư mục:
+
+`results/lightgbm/sparkov/figures/lightgbm_extended_v1_reproduced/`
+
+Hình thứ sáu là ma trận nhầm lẫn với tỷ lệ tính theo từng nhãn thực tế.
+Script từ chối ghi đè thư mục đầu ra đã tồn tại.
+
+Báo cáo sử dụng đồng bộ sáu biểu đồ phiên bản v3 được lưu tại:
+
+`results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/`
+
+Việc tách riêng thư mục tái tạo giúp bảo toàn các biểu đồ đã công bố
+và hỗ trợ kiểm chứng kết quả thực nghiệm.
 
 ### 8.2. Xác minh bản thực nghiệm gốc
 
