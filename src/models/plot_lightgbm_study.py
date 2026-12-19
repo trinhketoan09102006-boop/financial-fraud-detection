@@ -24,7 +24,7 @@ STUDY_ID = "lightgbm_extended_v1"
 
 HOLDOUT_DIR = BASE / "development_holdout" / STUDY_ID
 
-OUTPUT = BASE / "figures" / f"{STUDY_ID}_v3"
+OUTPUT = BASE / "figures" / f"{STUDY_ID}_reproduced"
 SENSITIVITY_DIR = BASE / "sensitivity" / "sensitivity_tuning_v1"
 OPTUNA_DIR = BASE / "optimization" / "optuna_tuning_v1"
 
