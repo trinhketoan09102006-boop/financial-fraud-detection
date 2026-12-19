@@ -1,10 +1,15 @@
-
 # Nghiên cứu thực nghiệm LightGBM trong phát hiện gian lận giao dịch tài chính
 
-**Người thực hiện:** Tú
-**Dataset:** Sparkov
-**Study ID:** `lightgbm_extended_v1`
-**Ngày thực hiện:** 19/12/2026
+- **Người thực hiện:** Tú
+- **Dataset:** Sparkov
+- **Study ID:** `lightgbm_extended_v1`
+- **Ngày thực hiện:** 19/12/2026
+
+**Kết quả chính.** Trên 259.335 giao dịch của Development Holdout, cấu hình
+Optuna đạt AP 0.938160, cao hơn FA5 khoảng 4,32 điểm phần trăm. Tại ngưỡng
+riêng của từng mô hình đã chọn trên tuning, Optuna bỏ sót ít hơn 25 ca
+gian lận và tạo thêm 46 cảnh báo nhầm. Xem [ma trận nhầm lẫn](#55-ma-trận-nhầm-lẫn)
+và [hướng dẫn kiểm tra kết quả](#81-kiểm-tra-kết-quả-từ-github).
 
 ## 1. Mục tiêu nghiên cứu
 
@@ -187,6 +192,23 @@ siêu tham số LightGBM.
 - Seed: 42.
 - Feature set: Full Behavioral (19 features).
 
+[Cấu hình tìm kiếm](../configs/models/lightgbm_optuna.yaml) sử dụng thuật toán
+TPE (Tree-structured Parzen Estimator). Các lượt thử chạy tuần tự, với giới hạn
+7.200 giây cho cả quá trình. Mỗi lượt huấn luyện trên fit và trả về AP trên tuning.
+
+| Siêu tham số | Miền tìm kiếm | Cách lấy mẫu |
+|---|---|---|
+| `max_depth` | 3–12 | Số nguyên |
+| `num_leaves` | 7 đến min(127, 2^max_depth) | Số nguyên, phụ thuộc độ sâu |
+| `learning_rate` | 0.01–0.1 | Thang logarit |
+| `n_estimators` | 50–500 | Số nguyên |
+| `min_child_samples` | 20–200 | Số nguyên |
+| `reg_alpha` | 0–10 | Thang tuyến tính |
+| `reg_lambda` | 0–10 | Thang tuyến tính |
+
+Ví dụ, với độ sâu 6, [hàm lấy mẫu](../src/models/run_optimization.py)
+giới hạn số lá ở 64. Trial 0 sử dụng 62 lá.
+
 ### 5.2. Cấu hình tốt nhất
 
 | Hyperparameter | Giá trị |
@@ -237,6 +259,31 @@ trong ngân sách 20 trials, nhưng không đủ bằng chứng
 để kết luận quá trình tìm kiếm thích nghi đã cải thiện
 objective theo thời gian hoặc tìm được tối ưu toàn cục.
 
+### 5.5. Ma trận nhầm lẫn
+
+![Confusion Matrices](../results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/06_confusion_matrices.png)
+
+Hai mô hình dùng cùng 1.538 giao dịch gian lận và 257.797 giao dịch hợp lệ.
+Ngưỡng trong bảng được làm tròn để hiển thị. Các số đếm lấy từ hai dòng
+`optimization` trong [kết quả holdout](../results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/holdout_results.csv).
+
+| Mô hình | Ngưỡng | Nhãn thực tế | Cảnh báo | Không cảnh báo |
+|---|---:|---|---:|---:|
+| FA5 | 0.009447 | Gian lận | 1.467 (TP) | 71 (FN) |
+| FA5 | 0.009447 | Hợp lệ | 2.825 (FP) | 254.972 (TN) |
+| Optuna Best | 0.007811 | Gian lận | 1.492 (TP) | 46 (FN) |
+| Optuna Best | 0.007811 | Hợp lệ | 2.871 (FP) | 254.926 (TN) |
+
+Số ca bỏ sót giảm **35,21%** so với FA5, tính bằng (71 − 46) / 71.
+Tổng số cảnh báo tăng từ 4.292 lên 4.363. Nếu mỗi cảnh báo cần một lượt
+kiểm tra, nhóm vận hành sẽ phải xử lý thêm 71 lượt, trong đó chênh lệch
+ròng là 25 cảnh báo đúng và 46 cảnh báo nhầm.
+
+Hai mô hình có FPR thực tế khác nhau trên holdout. Vì vậy, so sánh trên
+mô tả hai ngưỡng đã khóa, chưa xác định lợi ích tại cùng ngân sách cảnh báo.
+Muốn kết luận về hiệu quả kinh tế cần biết chi phí kiểm tra và tổn thất
+do bỏ sót gian lận.
+
 ## 6. Temporal Window Analysis
 
 ### 6.1. Thiết kế và kết quả
@@ -285,6 +332,27 @@ Chênh lệch giữa tuning và holdout của Optuna Best
 là -0.002050 AP, cho thấy hiệu quả tương đối ổn định
 giữa hai tập trong giao thức này.
 
+### 7.1. Chênh lệch AP giữa fit và tuning
+
+Chênh lệch AP được tính bằng AP trên fit trừ AP trên tuning, trước khi
+làm tròn. Số liệu lấy từ [ablation](../results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/feature_ablation.csv),
+[OFAT](../results/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/sensitivity.csv)
+và [so sánh Optuna](../results/lightgbm/sparkov/optimization/optuna_tuning_v1/comparison.csv).
+
+| Mô hình | Fit AP | Tuning AP | Chênh lệch AP |
+|---|---:|---:|---:|
+| FA0 | 0.887136 | 0.810469 | 0.076667 |
+| FA5 | 0.946503 | 0.887639 | 0.058864 |
+| S04 | 0.999955 | 0.928846 | 0.071110 |
+| Optuna Best | 0.989594 | 0.940211 | 0.049383 |
+
+S04 đạt AP gần 1 trên fit nhưng thấp hơn Optuna Best trên tuning.
+Chênh lệch của Optuna Best nhỏ hơn S04 khoảng 2,17 điểm phần trăm.
+Đây là một dấu hiệu cần xem xét khi đánh giá nguy cơ quá khớp.
+Hai tập thuộc các giai đoạn khác nhau và quá trình tìm kiếm đã sử dụng
+tuning nhiều lần. Một lần chia dữ liệu chưa đủ để tách riêng ảnh hưởng
+của quá khớp, thay đổi hành vi theo thời gian và lựa chọn cấu hình.
+
 ## 8. Khả năng tái lập và kiểm soát dữ liệu
 
 Study lock:
@@ -328,6 +396,60 @@ Thư mục gốc:
 - `development_holdout/lightgbm_extended_v1/`
 - `figures/lightgbm_extended_v1_v2/`
 
+### 8.1. Kiểm tra kết quả từ GitHub
+
+Từ thư mục gốc của repo trong môi trường Python có NumPy, pandas và Matplotlib,
+chạy các lệnh sau để kiểm tra và vẽ lại từ CSV tổng hợp. Bước này không cần
+dữ liệu từng giao dịch, Optuna hay file mô hình.
+
+```shell
+python -m src.models.plot_lightgbm_study --check-only
+python -m unittest discover -s tests -p "test_lightgbm_figures.py" -v
+python -m src.models.plot_lightgbm_study
+```
+
+Lệnh đầu kiểm tra bốn CSV với metadata của từng lần chạy và đối chiếu AP
+tuning của FA5. Lệnh cuối tạo sáu ảnh và `figure_manifest.json` trong
+`results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/`. Hình thứ sáu
+là ma trận nhầm lẫn với tỷ lệ tính theo từng nhãn thực tế. Script từ chối
+ghi đè thư mục đã có. Năm hình v2 trong báo cáo vẫn được giữ nguyên.
+
+### 8.2. Xác minh bản thực nghiệm gốc
+
+Bản clone chỉ chứa kết quả tổng hợp. Để xác minh toàn bộ study lock, cần
+các file gốc theo danh sách `locked_files`, gồm dữ liệu đầu vào, cấu hình,
+mô hình và dự đoán đã lưu tại máy thực nghiệm. Với đủ file và môi trường
+ở mục 8, chạy lệnh chỉ kiểm tra sau từ thư mục gốc.
+
+```shell
+python -m src.models.run_development_holdout --study-id lightgbm_extended_v1 --lock-sha256 315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d --check-only
+```
+
+Lệnh này kiểm tra các đầu vào đã khóa trước đánh giá. Kết quả holdout
+được lưu riêng với checksum trong `run_metadata.json`. Checksum của
+`data/splits/validation.parquet` được ghi nhận khi đánh giá holdout,
+chưa được ràng buộc trực tiếp trong study lock trước đó.
+
+### 8.3. Tái lập phần tuning trong một lần chạy riêng
+
+Chỉ thực hiện khi nhóm phê duyệt một lần huấn luyện mới. Cần môi trường
+theo mục 8, `requirements.txt` và các đầu vào đúng phiên bản của nhóm:
+
+- `data/processed/transactions.parquet` để đối chiếu checksum nguồn.
+- `data/splits/` gồm `train.parquet`, `split_manifest.parquet` và `split_metadata.json`.
+- `data/features/behavioral_v1/` gồm `train.parquet` và `metadata.json`.
+
+Chọn các run ID chưa dùng. Chạy `src.models.run_feature_ablation` trước
+với `--run-id` mới. Sau đó chạy `src.models.run_sensitivity`,
+`src.models.run_optimization` và `src.models.run_temporal_window`.
+Mỗi module sau nhận `--run-id` riêng và `--fa-run-id` trỏ tới lần ablation
+vừa tạo. Đối chiếu split hash, số hàng và metric với bản gốc.
+
+Dừng ở cuối tuning. Danh sách `RUNS` trong `freeze_development_study.py`
+và đường dẫn của script vẽ hình đang cố định cho v1. Chỉ đổi `--study-id`
+sẽ vẫn đọc các lần chạy v1. Một nghiên cứu khác cần cấu hình nguồn riêng
+và quy trình phê duyệt riêng trước khi đánh giá. Giữ nguyên lock và kết quả v1.
+
 ## 9. Hạn chế nghiên cứu
 
 1. Nghiên cứu thực hiện trên một dataset Sparkov.
@@ -361,6 +483,7 @@ nghiên cứu đã khóa trước đó của dự án.
 
 Kết quả này là phần nghiên cứu mở rộng, không tự động
 thay thế mô hình demo hoặc kết quả M1–M4 của nhóm.
+
 ## 11. Kiểm tra tính toàn vẹn khi sử dụng Git
 
 Checksum SHA-256 trong study lock được tính trên các file
@@ -377,3 +500,8 @@ không thay đổi.
 Xác minh checksum byte-level trên máy khác yêu cầu
 các file có cùng nội dung và định dạng xuống dòng
 với môi trường thực nghiệm ban đầu.
+
+Riêng script vẽ hình kiểm tra SHA-256 của CSV đọc được trước. Nếu khác,
+script thử đúng một phép chuyển toàn bộ LF sang CRLF hoặc ngược lại trong
+bộ nhớ và yêu cầu checksum khớp metadata. Manifest hình ghi cả hai hash.
+Cách xử lý này không thay đổi file gốc hoặc quy tắc xác minh study lock.

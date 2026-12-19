@@ -1,0 +1,31 @@
+{
+  "study_id": "lightgbm_extended_v1",
+  "source_metrics_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+  "sources": {
+    "development_holdout/lightgbm_extended_v1/holdout_results.csv": {
+      "file_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+      "recorded_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb"
+    },
+    "sensitivity/sensitivity_tuning_v1/sensitivity.csv": {
+      "file_sha256": "e64626707021a4f01b35a67518f2355b93595466436fb9ea25aa0ae79816e968",
+      "recorded_sha256": "e64626707021a4f01b35a67518f2355b93595466436fb9ea25aa0ae79816e968"
+    },
+    "optimization/optuna_tuning_v1/trials.csv": {
+      "file_sha256": "a9c12dbdc0f6fdd3718dbc99f70ce74b1debbe27b6958738da10f28d5e0de3da",
+      "recorded_sha256": "a9c12dbdc0f6fdd3718dbc99f70ce74b1debbe27b6958738da10f28d5e0de3da"
+    },
+    "optimization/optuna_tuning_v1/comparison.csv": {
+      "file_sha256": "8f6105129f197baf9eec5fe2b25c8a74c7e7853c41aaa4df40e8cd53ab3d3f5c",
+      "recorded_sha256": "8f6105129f197baf9eec5fe2b25c8a74c7e7853c41aaa4df40e8cd53ab3d3f5c"
+    }
+  },
+  "test_used": false,
+  "figures": {
+    "01_feature_ablation.png": "84f0393edae1d58726088818c9d2b606dc86d56a74287a4697326cbf03532621",
+    "02_parameter_sensitivity.png": "8a6186ec04a8d08ae8d6c990d7b67c74492035fbc50d1bca0759e68156c5a95a",
+    "03_optuna_history.png": "9b4519a9ddc254270017d855f6f2ca06e64d0ceae64b1b171bf7f27213de6ffc",
+    "04_temporal_window.png": "f189358303fab01c0d8c3c640a9adfe805a44c52867aaecee4a746160af62dc3",
+    "05_model_comparison.png": "c0536d029d0e06a70a602b795733dee2d36191e7067763da49fd4c3e45cf0b79",
+    "06_confusion_matrices.png": "5d793cc3d174c4153c9605201dff7e433831fc96cc8cf0b81c4dc91991abff30"
+  }
+}
