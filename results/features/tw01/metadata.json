@@ -1,0 +1,127 @@
+{
+  "main_sha": "1020d80f8e2152fc3c455c08f0177d90e9a4120c",
+  "da01_commit": "c6be9cb0c80a361ebd0b17c1009252c05ff7e535",
+  "fa01_commit": "f071e18ddb6c79b90934dd9f1ed75452e48cdba1",
+  "pinned_git_blob_sha256": {
+    "c6be9cb0c80a361ebd0b17c1009252c05ff7e535": {
+      "docs/trung/final_research/DA01_BEHAVIORAL_DATA_ANALYSIS_REPORT.md": "8e994c7f9e1ff23d784696e140e6d63b787456b8190aad8b57cf2aed6b666af6",
+      "results/features/da01/tables/frequency_fraud_rate.csv": "52af08aadaf1c7bd48e8fd83bc89d642dc0f72afdbe95bd3433090bc31606498",
+      "results/features/da01/tables/key_findings.csv": "43ebf54ed60b52da664653330e692a07bf6393b133c9816189f44f8176d3bd0a",
+      "results/features/da01/metadata.json": "c92ec8bae9b2574eb36ca15863690519675db5568a7d566de78b10a1c85d0938"
+    },
+    "f071e18ddb6c79b90934dd9f1ed75452e48cdba1": {
+      "docs/trung/final_research/FA01_FEATURE_ABLATION_ANALYSIS_REPORT.md": "d5163b55925a32081873d01cee87273cb74ba6fd8b0ab402d5d2674e8f783e97",
+      "results/features/fa01/tables/key_findings.csv": "cf2dfd65a6921ffbb35d9b7fe5cada3de54c0822d883d62c94fc20c8fbd90113",
+      "results/features/fa01/metadata.json": "aa71beb871159df4b16389a9f1c104da3059d5fe20fb703c543debfdad68d590"
+    }
+  },
+  "working_tree_status": "?? docs/trung/final_research/\n?? results/features/tw01/\n?? results/features/tw01_review_2026/\n?? src/features/temporal_window_analysis.py\n?? src/features/tw01_reporting.py\n?? tests/test_temporal_window_analysis.py\n",
+  "input_hashes": {
+    "configs/models/lightgbm_optimization.yaml": {
+      "sha256": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+      "expected": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+      "crlf_sha256": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+      "status": "EXACT_MATCH"
+    },
+    "src/models/run_temporal_window.py": {
+      "sha256": "1b1955d7e0fed3105dffaa00bd903a2e55bd96f3307d92c004fa34b5dcfdd380",
+      "expected": "1b1955d7e0fed3105dffaa00bd903a2e55bd96f3307d92c004fa34b5dcfdd380",
+      "crlf_sha256": "1b1955d7e0fed3105dffaa00bd903a2e55bd96f3307d92c004fa34b5dcfdd380",
+      "status": "EXACT_MATCH"
+    },
+    "src/models/lightgbm_study.py": {
+      "sha256": "8c5b2996b52ce3708a05ed64272fba52ab88e636825f2bb1f96bed8f4eb379ad",
+      "expected": "8c5b2996b52ce3708a05ed64272fba52ab88e636825f2bb1f96bed8f4eb379ad",
+      "crlf_sha256": "8c5b2996b52ce3708a05ed64272fba52ab88e636825f2bb1f96bed8f4eb379ad",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/temporal_window/tw_tuning_v1/temporal_window.csv": {
+      "sha256": "3c223ddc2eacfce172b09e743c48fe01a9bf64336afcf859ffb92aaf182f00c5",
+      "expected": "3c223ddc2eacfce172b09e743c48fe01a9bf64336afcf859ffb92aaf182f00c5",
+      "crlf_sha256": "3c223ddc2eacfce172b09e743c48fe01a9bf64336afcf859ffb92aaf182f00c5",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/temporal_window/tw_tuning_v1/run_metadata.json": {
+      "sha256": "95ee78d430978395b3eef5763c4e58548843d16284f56bd0cc1d88aca7760831",
+      "expected": "95ee78d430978395b3eef5763c4e58548843d16284f56bd0cc1d88aca7760831",
+      "crlf_sha256": "95ee78d430978395b3eef5763c4e58548843d16284f56bd0cc1d88aca7760831",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/feature_ablation.csv": {
+      "sha256": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+      "expected": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+      "crlf_sha256": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/run_metadata.json": {
+      "sha256": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda",
+      "expected": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda",
+      "crlf_sha256": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/holdout_results.csv": {
+      "sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+      "expected": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+      "crlf_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/run_metadata.json": {
+      "sha256": "7d925d47187fb8431ccd3c2787e79eae2267c120275d9cbba3086e6566cfa71c",
+      "expected": null,
+      "crlf_sha256": "7d925d47187fb8431ccd3c2787e79eae2267c120275d9cbba3086e6566cfa71c",
+      "status": "NOT_VERIFIED"
+    },
+    "results/lightgbm/sparkov/study_locks/lightgbm_extended_v1.json": {
+      "sha256": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d",
+      "expected": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d",
+      "crlf_sha256": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d",
+      "status": "EXACT_MATCH"
+    }
+  },
+  "source_hashes": {
+    "src/features/temporal_window_analysis.py": "9d7b5c81170024737144542c4ec890ff1be4e1530d679d5adbcf903658088ca4",
+    "src/features/tw01_reporting.py": "af3ebb3e5cad65cd5e5680bc07ea2ecfe6010550fb104392e4e684e1169eed3e"
+  },
+  "output_hashes": {
+    "figures/tw_ap_across_splits.png": "b2c3fb02dd2e90dc11fddb146a43c813604ac37c2ad05c8b4451837379784f93",
+    "figures/tw_ap_holdout.png": "41ccf3ecced8adccb08794f4b5bc461956bb49fac889910fa3a5ec22a5a0f9e9",
+    "figures/tw_ap_tuning.png": "79bfa14b5f43721bb938ef92b835c31c02da060c31379196696f6dcb97a39144",
+    "figures/tw_delta_vs_baseline.png": "6e722282224e96fa50fda4a5acb988a8de08b482524287693d4ba5b664b4b868",
+    "figures/tw_generalization_gap.png": "5b9413d2e2a191e7a15752b6914da64914916ad48a0b3e96b551847567a45a56",
+    "figures/tw_incremental_gain_vs_1h.png": "48984f77975b81ee0dc822d633663701827ddcb42b98b80f87292f4723ffe5c9",
+    "figures/tw_precision_recall.png": "e34e637f2cd0caaf3abc4a64c87164239dc248715830ba77cb70b858f22db702",
+    "figures/tw_recall_fpr.png": "788d68cf0509a0172486c898067226b02d3a3ed6594745c0ce2dfd834b872d4b",
+    "figures/tw_window_ranking.png": "9c11ece68d7dc0525c6ab855ccb586c0f63cbd561e4c0994ac3d171a24d4d41e",
+    "tables/da01_window_relationship.csv": "1b0f3f10f290fc985dcb9d1b8e6f18a59de568e1ffcb7c9f72a0e0c02f1ef44d",
+    "tables/delta_vs_baseline.csv": "0c66401fdebcadee170105d78ca35d391afc21e452aa7d509235fce894fbe578",
+    "tables/development_holdout_metrics.csv": "111dbf76e079b50d5a319a58cacc94716c50cab7f8957103eb833b324da7577d",
+    "tables/experiment_protocol_audit.csv": "f74d0a10a77b819db019688d9890130fede3baf5f09985e08c8e5f7ae92cd90f",
+    "tables/fa01_consistency.csv": "b1e10898d9a0977ba94dd2a3e3c445ae3ba8443745f239d3a53d38215de8b230",
+    "tables/generalization_gap.csv": "bc46a2bb0f671d9b93960091699b341a8158515019601e9825274ffa6e4a0dac",
+    "tables/incremental_gain_vs_1h.csv": "c7550a1a7f7a59992b2342d58e8e67e8f27f1bf04c1db8ca5fea34bcc7929e53",
+    "tables/key_findings.csv": "421b20761510a0cae3eef9e156d1f7cf582a1db43e90d5ae7e253f22ef758337",
+    "tables/metric_comparison.csv": "bc46a2bb0f671d9b93960091699b341a8158515019601e9825274ffa6e4a0dac",
+    "tables/temporal_window_definitions.csv": "8bdd585fc73568a85e21337c580aeba3b36db94d7108b7836579d8e0b087dc0c",
+    "tables/temporal_window_ranking.csv": "e7e751e772fe853a88bfc6954a7c0c6448048314b1ec37bfb85242a97519cf36",
+    "tables/tuning_metrics.csv": "7d815514365252203599107b3dedd6fe809eab790bff0fb320a91274f6dbab96"
+  },
+  "report_sha256": "8ff23654fe1b94f0fd40fcd7f7fb65042247c9d8f5ef2ce3d9d2869583533dba",
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "development_split_hash": "231fa081d3e64218044c5993b8469cdb329e7905ffed6878f9435b9ac155b4d6",
+  "protocol_verification": "metadata and aggregate checks",
+  "reuse": "TW0=FA0, TW4=FA1; not independent runs",
+  "metric_definitions": {
+    "AP": "sklearn average_precision_score",
+    "gap": "holdout AP minus tuning AP"
+  },
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "pandas": "3.1.1",
+  "matplotlib": "3.11.2",
+  "pyyaml": "6.0.4",
+  "model_binary_verification": "NOT_VERIFIED",
+  "test_labels_accessed": false,
+  "models_retrained": false,
+  "generated_utc": "2026-12-20T14:48:11.656661+00:00",
+  "reproduction_command": "python -m src.features.temporal_window_analysis --output-dir results/features/tw01_reproduction --report-path docs/trung/final_research/TW01_REPRODUCTION.md"
+}
