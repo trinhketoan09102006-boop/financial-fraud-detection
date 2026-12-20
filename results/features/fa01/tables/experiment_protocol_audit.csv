@@ -1,0 +1,17 @@
+item,value,verification
+dataset,sparkov,cross-checked
+split_hash,aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8,cross-checked
+development_split_hash,231fa081d3e64218044c5993b8469cdb329e7905ffed6878f9435b9ac155b4d6,cross-checked
+fit_rows,829872,cross-checked
+fit_fraud,4797,cross-checked
+tuning_rows,207468,cross-checked
+tuning_fraud,1171,cross-checked
+holdout_rows,259335,cross-checked
+holdout_fraud,1538,cross-checked
+cutoff,2019-12-10T17:40:35,cross-checked
+seed,42,cross-checked
+sampling,none,cross-checked
+target_fpr,0.01,cross-checked
+threshold_source,tuning,cross-checked
+metric,sklearn average_precision_score,cross-checked
+model_identity,matching declared SHA256 and paths,declared metadata; binary not verified
