@@ -1,0 +1,190 @@
+{
+  "analysis": "DA-02 feature importance and model interpretation",
+  "generated_utc": "2026-12-20T15:58:11.712789+00:00",
+  "branch": "trung/da02-feature-importance",
+  "base_main_sha": "1020d80f8e2152fc3c455c08f0177d90e9a4120c",
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "protocol": {
+    "dataset": "sparkov",
+    "configs": [
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+    ],
+    "config_assignments": {
+      "M1": {
+        "feature_set": "baseline_v1",
+        "strategy": "none",
+        "experiment_id": "E3"
+      },
+      "M2": {
+        "feature_set": "behavioral_v1",
+        "strategy": "none",
+        "experiment_id": "E6"
+      },
+      "M3": {
+        "feature_set": "baseline_v1",
+        "strategy": "oversampling",
+        "experiment_id": "E10"
+      },
+      "M4": {
+        "feature_set": "behavioral_v1",
+        "strategy": "oversampling",
+        "experiment_id": "E8"
+      }
+    },
+    "model_id": "lgbm",
+    "seed": 42,
+    "lightgbm_parameters": {
+      "n_estimators": 100,
+      "learning_rate": 0.05,
+      "num_leaves": 15,
+      "n_jobs": 4,
+      "random_state": 42,
+      "verbosity": -1
+    },
+    "threshold_method": "target_fpr",
+    "target_fpr": 0.01,
+    "threshold_selected_on": "validation",
+    "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+    "validation_rows": 259335,
+    "validation_fraud_rows": 1538,
+    "same_model_hyperparameters": true,
+    "model_identity_level": "metadata only; declared binary SHA-256 values exist in lock, binaries were not loaded",
+    "test_evaluated_in_source_lock": true,
+    "da02_test_labels_accessed": false
+  },
+  "feature_group_mapping": {
+    "Baseline": [
+      "amt",
+      "hour",
+      "day_of_week",
+      "month",
+      "is_weekend",
+      "age_at_transaction",
+      "merchant_distance_km",
+      "merchant",
+      "category"
+    ],
+    "Frequency": [
+      "txn_count_1h",
+      "txn_count_24h",
+      "txn_count_7d"
+    ],
+    "Amount": [
+      "hist_amt_mean",
+      "hist_amt_std",
+      "amt_ratio"
+    ],
+    "Temporal": [
+      "txn_recency",
+      "hour_deviation"
+    ],
+    "Novelty": [
+      "is_new_merchant",
+      "is_new_category"
+    ]
+  },
+  "importance_normalization": {
+    "gain_share": "gain divided by sum of gain within the config",
+    "split_share": "split count divided by total split count within the config",
+    "rank": "descending within config; ties receive minimum rank",
+    "comparison": "normalized share/rank only; raw Gain is not compared across models",
+    "group": "sum of normalized shares and mean share per present feature"
+  },
+  "source_provenance": {
+    "importance_result_commit": "89864ded8e05360c4fa6d053605755cbc4be2bb6",
+    "locked_model_source_commit": "96097865d365a86d27b70d9ab022f470cab29a76",
+    "cross_analysis_commits": {
+      "DA-01": "c6be9cb0c80a361ebd0b17c1009252c05ff7e535",
+      "FA-01": "f071e18ddb6c79b90934dd9f1ed75452e48cdba1",
+      "TW-01": "8680bb62d06504652ea6df3497fe96a2565a2c6c"
+    },
+    "cross_analysis_refs_at_generation": {
+      "DA-01": {
+        "pinned_commit": "c6be9cb0c80a361ebd0b17c1009252c05ff7e535",
+        "remote_tracking_ref": "origin/trung/da01-behavioral-mining",
+        "ref_currently_points_to_pinned_commit": true
+      },
+      "FA-01": {
+        "pinned_commit": "f071e18ddb6c79b90934dd9f1ed75452e48cdba1",
+        "remote_tracking_ref": "origin/trung/fa01-feature-ablation-analysis",
+        "ref_currently_points_to_pinned_commit": true
+      },
+      "TW-01": {
+        "pinned_commit": "8680bb62d06504652ea6df3497fe96a2565a2c6c",
+        "remote_tracking_ref": "origin/trung/tw01-temporal-window-analysis",
+        "ref_currently_points_to_pinned_commit": true
+      }
+    },
+    "snapshot_inputs_included": true,
+    "retention_note": "Pinned commits may become unreachable after branch deletion; required cross-analysis tables are snapshotted in this branch.",
+    "source_paths": {
+      "importance": "results/evaluation/sparkov/ablation/error_analysis/feature_importance.csv",
+      "lock": "results/evaluation/sparkov/ablation/lock.json",
+      "validation": "results/evaluation/sparkov/ablation/validation/ablation_validation.csv",
+      "evaluation_config": "configs/evaluation.yaml",
+      "baseline_model_config": "configs/models/baseline.yaml",
+      "behavioral_model_config": "configs/models/behavioral.yaml",
+      "feature_config": "configs/base_features.yaml",
+      "importance_producer": "src/evaluation/error_analysis.py",
+      "ablation_runner": "src/evaluation/run_ablation.py",
+      "snapshot:da01_key_findings.csv": "results/features/da02/inputs/da01_key_findings.csv",
+      "snapshot:fa01_feature_group_ranking.csv": "results/features/da02/inputs/fa01_feature_group_ranking.csv",
+      "snapshot:fa01_group_relationships.csv": "results/features/da02/inputs/fa01_group_relationships.csv",
+      "snapshot:tw01_temporal_window_ranking.csv": "results/features/da02/inputs/tw01_temporal_window_ranking.csv",
+      "snapshot:tw01_temporal_window_definitions.csv": "results/features/da02/inputs/tw01_temporal_window_definitions.csv",
+      "snapshot:tw01_key_findings.csv": "results/features/da02/inputs/tw01_key_findings.csv"
+    },
+    "source_sha256": {
+      "importance": "871f7c974260ce645ec521d393cc4e42be7609145848d111629fd67f1649f91b",
+      "lock": "f80289afa5ad01b65ee531f68e4b69930092ca099424735cae698f229703ef42",
+      "validation": "97c5ee48bf29314b9b885a821b745762140a39fb14e11aa2a71732dbae39b154",
+      "evaluation_config": "84ebd1271a565d7264432e9aa4b68f2f500ccc63dd3b54a575e6a72ab2a4bf0a",
+      "baseline_model_config": "4904798b4e8a0ce1ae8d5fd5c1d6fce16729140934c0a2e54eafd6534a7a94e8",
+      "behavioral_model_config": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2",
+      "feature_config": "5ade92f79e3723787e19e22f7875760ed753d68eea48a8943ae2176ebcc95a99",
+      "importance_producer": "0f0390ca74c9448234959fd103a30ca4a14479be8f9a5af1713fa3f394508a58",
+      "ablation_runner": "258f0f6787d97abf6fc321d8b2542a9e2205cc5327c0cd77702b2127e557f49e",
+      "snapshot:da01_key_findings.csv": "43ebf54ed60b52da664653330e692a07bf6393b133c9816189f44f8176d3bd0a",
+      "snapshot:fa01_feature_group_ranking.csv": "051f98a1fba57c4799284df14b5aa0ec0c1c35584a973cbdba881315e2f81b55",
+      "snapshot:fa01_group_relationships.csv": "cf2dfd65a6921ffbb35d9b7fe5cada3de54c0822d883d62c94fc20c8fbd90113",
+      "snapshot:tw01_temporal_window_ranking.csv": "99f2fedb786fb4d402aa97975d50bf2222f9e8665843137b186baa3b337c7689",
+      "snapshot:tw01_temporal_window_definitions.csv": "477125dc0f1765b300b6a5d61334456fcf6fb910c6f265f3288827e3429252d7",
+      "snapshot:tw01_key_findings.csv": "525b56ea5b4ed63f6aa78f9343b885678a9bd8e2f580f4bf949617c023a99428",
+      "src/features/feature_importance_analysis.py": "15337109ca9d23fd35cebef938f7444938e3342f1a37f299ae935a884ac6341d",
+      "src/features/da02_reporting.py": "be4ddee37ed148b7f8d7c8fa7dd59c2b9a8d8d11f7db3af734aa133888183360",
+      "tests/test_feature_importance_analysis.py": "175966f7c838b277fecba588182330a2329de9b011a81911e217b61a2c70cbc3"
+    }
+  },
+  "metadata_self_hash": "omitted to avoid recursive checksum",
+  "scope": {
+    "test_labels_accessed": false,
+    "test_result_tables_read": false,
+    "models_retrained": false,
+    "permutation_importance_run": false,
+    "production_artifacts_overwritten": false,
+    "full_pytest_suite": "NOT_RUN; targeted DA-02 tests only"
+  },
+  "not_verified": [
+    "Model binaries are absent; binary hashes in the lock were not checked against files.",
+    "The original importance summary was not regenerated because training data and model binaries were not loaded.",
+    "No statistical significance or causal attribution was tested."
+  ],
+  "output_sha256": {
+    "results/features/da02/tables/ablation_importance_relationship.csv": "42d0a8a870879d4f5e9a7df66a73fa9d1c4dc3ead62db16a6eee78799ddb5b23",
+    "results/features/da02/tables/behavioral_group_importance.csv": "5806969ead5a814c1525085b8c27a3dc0a7ce1e0675e31b5670b010958a17226",
+    "results/features/da02/tables/feature_importance_by_model.csv": "8562005f35e53f078549a7776f2ea54c8081329e8b188acf4317af31b8601cc3",
+    "results/features/da02/tables/feature_importance_ranking.csv": "3e6e32b7928cd22596489f8bf15c50490b5a39bc7330526d6df949ca9b66c831",
+    "results/features/da02/tables/key_findings.csv": "39aefb6878ef14c6df4f4ea699b130b163d475850cc9daae42c2715fb071021a",
+    "results/features/da02/tables/model_importance_comparison.csv": "8051b9cb5e5743f3b1d9f927d4f4e3fb37d575f9a857f658326b967a554dfb31",
+    "results/features/da02/tables/temporal_window_importance.csv": "bb2843d198b589ae91d73caa2935232abbe1631c117430e899b23ef838791709",
+    "results/features/da02/figures/behavioral_group_importance.png": "b95363a61b14c6131ceca0f6bfdde7444c694edb94a8ebbbc61b835f28c8c592",
+    "results/features/da02/figures/importance_ablation_relationship.png": "2a7e9c49d6f0b9b2a595a4447e38ae2d3bfb4fe188d0e4baba32d2bc8d830dc4",
+    "results/features/da02/figures/importance_top_gain_by_model.png": "330edaeed66bdb099ce0ec46d1f7b640ba011a1989766aca4e4fca421a793c9b",
+    "results/features/da02/figures/importance_top_split_by_model.png": "9db0aef0a4ad105b75f0106bd814310a5aa0ddc198ebfac7b0f37528aab062c1",
+    "results/features/da02/figures/temporal_window_importance.png": "df03e235318f7550fd5a359d1de1465d0fbaec59b6eede86fda58669c030ba1e",
+    "docs/trung/final_research/DA02_FEATURE_IMPORTANCE_REPORT.md": "323674050fd3e1533ee4a90d9f31dbe4f9f24352872ddc66dddd351df4c7e843"
+  }
+}
