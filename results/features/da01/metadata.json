@@ -1,0 +1,215 @@
+{
+  "base_source_sha": "1020d80f8e2152fc3c455c08f0177d90e9a4120c",
+  "working_tree_status": "dirty",
+  "working_tree_clean": false,
+  "analysis_source_status": "uncommitted working-tree source; identified by SHA-256 below",
+  "source_files_sha256": {
+    "src/features/behavioral_mining.py": "e351fec85c17144862c04105f8cf5f85c17ceb5e6c20a3fcbc8bdbd2b3760930",
+    "src/features/da01_reporting.py": "fc3aa6451fa4927ebec80f60c967963e35945928dfeb6c702cd4cbf55dde542e",
+    "src/features/behavioral.py": "9ad1771d5a46e95b545ef2eec91b139c8311a1a495b63fda3889072ab358b1fd",
+    "tests/test_behavioral_mining.py": "64264c96c1e595c9d606c15fc8f269a219a00b8c0ecc10e63da37dfebfc80d25",
+    "src/data/split.py": "0b96c404484d945d265acd6b125cb11e2e9251e484bf605b98e73312b65551f8",
+    "configs/split.yaml": "fb7f3005d82395de5fb2500a8db35e11ff1309c846b568c442f439da4192c34d",
+    "configs/models/lightgbm_optimization.yaml": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e"
+  },
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "analysis_split": "train",
+  "sample_count": 1037340,
+  "fraud_count": 5968,
+  "non_fraud_count": 1031372,
+  "fraud_rate": 0.005753176393467908,
+  "imbalance_nonfraud_per_fraud": 172.8170241286863,
+  "features": [
+    "txn_count_1h",
+    "txn_count_24h",
+    "txn_count_7d",
+    "amt",
+    "hist_amt_mean",
+    "hist_amt_std",
+    "amt_ratio",
+    "hour",
+    "txn_recency",
+    "hour_deviation",
+    "is_new_merchant",
+    "is_new_category"
+  ],
+  "behavioral_feature_order": [
+    "txn_count_1h",
+    "txn_count_24h",
+    "txn_count_7d",
+    "hist_amt_mean",
+    "hist_amt_std",
+    "amt_ratio",
+    "txn_recency",
+    "is_new_merchant",
+    "is_new_category",
+    "hour_deviation"
+  ],
+  "input_sha256": {
+    "train": "79993a9f14f787baad36c8aed2a8fd379fc88278ccf45072cfd781ba78fc6be5",
+    "processed": "111d9d7e3d8c959728aafd3787701595285acbdf9c807433f5b718dcef637626",
+    "manifest": "ed8f1fb28f3a292a2acf2a6cd0ad137b2b8241a1959669f3088e3be6c4826913",
+    "behavioral_train": "5184322dc4b88f73fa59a091406d34b746c253c93533f48427c2589c818d32b1",
+    "behavioral_metadata": "17b804bd243d41d48e9d149037e6727c51a192c8bed1334b877815b667ea087a",
+    "split_config": "fb7f3005d82395de5fb2500a8db35e11ff1309c846b568c442f439da4192c34d"
+  },
+  "test_label_policy": "read is_fraud only from train split; processed/test labels not selected",
+  "cold_start_definition": "timestamp equals earliest observed timestamp for the card in normalized corpus; train labels only in summary",
+  "cold_start_cross_check": {
+    "status": "PASS",
+    "sprint2_train_summary_sha256": "28269f3dbea3e8f09bc53b564b8f60396be1904dfe678eca6f59a0ed6937ed5d",
+    "sprint2_missing_rates_sha256": "cf48e5941b32c7d96ec9b476448738b27185c236f5f6f0f87b8c55ecd4865ff3",
+    "independently_recomputed": true
+  },
+  "missing_policy": "undefined history retained as NaN; missing groups reported separately; no imputation",
+  "binning": {
+    "frequency": {
+      "txn_count_1h": [
+        "-inf",
+        "0",
+        "1",
+        "2",
+        "5",
+        "inf"
+      ],
+      "txn_count_24h": [
+        "-inf",
+        "0",
+        "2",
+        "5",
+        "10",
+        "20",
+        "inf"
+      ],
+      "txn_count_7d": [
+        "-inf",
+        "0",
+        "5",
+        "15",
+        "30",
+        "60",
+        "inf"
+      ]
+    },
+    "amt_ratio": [
+      "-inf",
+      "0.5",
+      "1",
+      "2",
+      "5",
+      "10",
+      "inf"
+    ],
+    "closure": "right-closed, include lowest edge",
+    "small_sample_threshold": 100
+  },
+  "python": "3.14.4",
+  "pandas": "3.1.1",
+  "pyarrow": "26.0.1",
+  "numpy": "2.5.5",
+  "matplotlib": "3.11.2",
+  "pyyaml": "6.0.4",
+  "direct_da01_dependencies": [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "matplotlib",
+    "PyYAML"
+  ],
+  "optuna_required_for_da01": false,
+  "generated_utc": "2026-12-19T15:04:12.584181+00:00",
+  "randomness": "none",
+  "output_sha256": {
+    "figures/amount_distribution_by_class.png": "812a367cfe209aa8981501c8f6691e7f476e0f764cdc1cc0ac42328c7f0d9729",
+    "figures/amount_ratio_distribution.png": "fc557410cd55e01fe59599106fbac235cfb11028aa850137709e688a2bc52041",
+    "figures/behavioral_feature_distribution_by_class.png": "288aebfdd77280629ea2bd72b0ac2d50a02a2acb556f54615eabbcaaecad7ac4",
+    "figures/fraud_rate_by_frequency_1h.png": "e775b2d9edd06cbc2d31df998685be7de40dba7c798cf9a86200602d7a45d19f",
+    "figures/fraud_rate_by_frequency_24h.png": "dd66927981ca50577b08640b799219e0b1577c06ccd40808c692ab7e42a542b6",
+    "figures/fraud_rate_by_frequency_7d.png": "6855b3ac3d5e6bd4d2bdba7bade0ee53b2b8fb592a7edc4c99f7265841790264",
+    "figures/fraud_rate_by_hour.png": "4650a42daccca99f938532d950e3b47b31a274db36f3079e72742a77a059fb9a",
+    "figures/fraud_rate_by_novelty.png": "2ac3b11d9cf3f2d06fda743f7707e2a8d659302825989fdf721f03ff1b2655f0",
+    "figures/frequency_distribution_by_class.png": "edf7a101d341e3a6d5eabcc54ddba2d39afe8b35a2883a303d52473993148614",
+    "figures/historical_amount_distribution.png": "1666dab547e891944ee7618936e4b621f48ba032809e46dee5bac91cc48d0945",
+    "figures/hour_deviation_distribution_by_class.png": "ace9cf86a665ade1100addc702289cfa25a8626f8d365a5148f2404421769838",
+    "figures/novelty_distribution_by_class.png": "f649a77c40caad640d6e1774fca610a482cc42d6892b5db3bb35b46e02703bf2",
+    "figures/recency_distribution_by_class.png": "b2f92cbaf660d25ff838236d553cac6b62f3326611bdb4cdb4e143c4e389c4c4",
+    "figures/transaction_volume_by_hour.png": "a97c3799e234f45d33fd7ba910ede0557ee6a284e2b170bb217dc094645e950e",
+    "tables/amount_ratio_fraud_rate.csv": "740f560a0f4c6a1ee58d369db95b102428d1af1845a656545a3ce2ebeb56a279",
+    "tables/amount_statistics.csv": "955cfc7470a4015e2e405a27710c45c5f53bf208462e4e01756cc7ac80daa69e",
+    "tables/cold_start_feature_missing.csv": "c4d6db33262f920fc304e08d22de21415d11bbcc08857a3dd2d3595a2ece776a",
+    "tables/cold_start_novelty.csv": "7d545fda442e589cdf6df299d764a7019b0c9c9d4b7788f19bb0937f3422ef4f",
+    "tables/cold_start_summary.csv": "97269cf61e6397ebc26e918e7b214ae656ae353f657f4bfaead30151c17b0892",
+    "tables/descriptive_statistics_by_class.csv": "5118668c1e290b1b3e9a777947f0d411c96e5590a72d6aa6cb8fa8e7ee576844",
+    "tables/distribution_display_limits.csv": "b14a3b15adc21b13d06f0c66f8b311322391f879402b0569eada045dadc802c6",
+    "tables/frequency_fraud_rate.csv": "1b0f3f10f290fc985dcb9d1b8e6f18a59de568e1ffcb7c9f72a0e0c02f1ef44d",
+    "tables/hourly_fraud_rate.csv": "32679c23f37f2c5a18340636b6f3a878ae02e4496605d39d23b16847c72428d8",
+    "tables/key_findings.csv": "097e1f320ebcce946bfb32b1fe243f4a4fba324d6c6cb13dd3ca07d0241aec75",
+    "tables/novelty_distribution_by_class.csv": "1360745003a557a33f743b9a10ded0c9b78f0b7ce39cf5ec0446eb60bb909079",
+    "tables/novelty_fraud_rate.csv": "51746134c898aa9e40b3bb454fc8a128b63d02bbcf934e8d97103ce0aeb2ad37",
+    "tables/temporal_statistics.csv": "87f60141f1d8aabe0bf571165dbe85c0f05dfcba44daf47a48ed9d9d1ff4b556",
+    "report:DA01_BEHAVIORAL_DATA_ANALYSIS_REPORT.md": "25b8c9ed13ce4d4f74db6d763e01d9b2070d7394fa4eb13f05c426631b2f518e"
+  },
+  "current_branch": "trung/da01-behavioral-mining",
+  "report_path": "docs/trung/final_research/DA01_BEHAVIORAL_DATA_ANALYSIS_REPORT.md",
+  "verification": {
+    "targeted_tests": {
+      "command": ".venv-clean\\Scripts\\python.exe -m pytest tests/test_behavioral_mining.py tests/test_behavioral_features.py -q -rs",
+      "status": "PASS",
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": [
+        "Pandas4Warning: tests/test_behavioral_features.py:80 uses Timedelta unit d; deprecated for a future pandas major version."
+      ]
+    },
+    "development_regression": {
+      "sprint2_artifact_integration": {
+        "node_id": "tests/test_sprint2_artifacts_integration.py::test_sparkov_artifacts_satisfy_production_data_contract",
+        "status": "PASS",
+        "passed": 1,
+        "test_labels_loaded": false
+      },
+      "behavioral_validator": {
+        "status": "PASS",
+        "rows": {
+          "train": 1037340,
+          "validation": 259335,
+          "test": 555719
+        },
+        "peak_working_set_bytes": 795381760
+      },
+      "data_contract_validator": {
+        "status": "PASS",
+        "normalized_rows": 1852394,
+        "normalized_columns": 25,
+        "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+        "behavioral_checksums": "PASS",
+        "test_label_values_loaded": false
+      },
+      "pip_check": "PASS",
+      "cli_help": "PASS",
+      "py_compile": "PASS",
+      "git_diff_check": "PASS"
+    },
+    "full_suite_status": "NOT_VERIFIED",
+    "excluded_test_node_id": "tests/test_data_integration.py::test_full_pipeline_artifacts_preserve_rows_time_contract_and_hashes",
+    "excluded_test_reason": "The node reads data/processed/transactions.parquet without a column projection and then evaluates is_fraud across the normalized data and all splits, including test labels. It is an upstream Sparkov audit of raw hashes, schema, rows, chronology, split membership and manifest, not a DA-01 analysis test.",
+    "development_test_gate": "PASS",
+    "test_labels_accessed": false,
+    "model_training": "NOT_RUN"
+  },
+  "report_rendered_utc": "2026-12-19T17:52:09.848798+00:00",
+  "upstream_raw_data_integrity": {
+    "reference": "HEAD:docs/data_manifest.json",
+    "method": "SHA-256 over raw file bytes only; CSV columns/labels were not parsed",
+    "fraudTrain.csv": {
+      "sha256": "fd7139200dbfcbed0b6742bbe05a4f1abce532c4fef20918228a651647a3e75d",
+      "matches_manifest": true
+    },
+    "fraudTest.csv": {
+      "sha256": "12d553ab19440c752d2531ee1af44bb64f12cc3d3839f1649f19e81c230545f0",
+      "matches_manifest": true
+    }
+  },
+  "cross_version_status": "NOT_VERIFIED"
+}
