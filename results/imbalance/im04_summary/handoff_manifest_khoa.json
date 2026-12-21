@@ -1,0 +1,64 @@
+{
+  "task": "IM-04",
+  "handoff_to": "Khoa (EV-03)",
+  "generated_utc": "2026-12-21T12:34:28.672596+00:00",
+  "dataset": "sparkov",
+  "seed": 42,
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "commit_hash": "f8c88aaaf0c2402292c740d8496617fdeeb51302",
+  "git_status_summary": "M docs/imbalance/IM01_IMBALANCE_DATA_ANALYSIS.md\n M docs/imbalance/IM02_IMBALANCE_METHODS_ANALYSIS.md\n?? configs/imbalance/class_weight_sensitivity.yaml\n?? docs/imbalance/IM03_CLASS_WEIGHT_SENSITIVITY.md\n?? docs/imbalance/IM04_IMBALANCE_SYNTHESIS_AND_HANDOFF.md\n?? docs/imbalance/KHOA_EV03_HANDOFF.md\n?? results/imbalance/class_weight_sensitivity/\n?? results/imbalance/im04_summary/\n?? src/imbalance/run_class_weight_sensitivity.py\n?? src/imbalance/summarize_im04.py\n?? tests/test_class_weight_sensitivity.py\n?? tests/test_im04_summary.py",
+  "raw_test_parquet_touched": false,
+  "locked_test_used_for_selection": false,
+  "locked_test_role": "post_hoc_reference_only",
+  "timing_compatibility_note": "Order-of-magnitude reference only: IM-03 reports prep_seconds (4.64s shared once) + fit_seconds; E7/E8 report trainer.py total time (prep + resample + fit) from an earlier session (E7 4.62s < IM-03 prep 4.64s reflects cross-session measurement variance). Train AP is not stored in locked E7/E8 artifacts.",
+  "feature_importance_compatibility_note": "Verified identical definition between IM-03 and ablation feature_importance.csv (sum gain_share=1.0, sum split=1400, CW0==M2 exactly).",
+  "share_b_better_note": "In src/evaluation/stats.py (paired_bootstrap), lower FPR is better (d < 0); for AP, Recall, Precision higher is better (d > 0).",
+  "provenance_commits": {
+    "IM01_IM02": "1020d80f8e2152fc3c455c08f0177d90e9a4120c (committed at f8c88aa)",
+    "IM03_IM04": "f8c88aaaf0c2402292c740d8496617fdeeb51302",
+    "E1_E3_baseline_v1": "b05980ad42d2ff3c5f4726fd7f05a21a3123ce42",
+    "E4_E6_behavioral_v1": "8028317f5b6eea78fc48198851df15c81e64d28e",
+    "E7_E10_imbalance": "6d81bc73d90f629d42d94d7991b01e52c2907d58",
+    "M1_M4_ablation_lock": "96097865d365a86d27b70d9ab022f470cab29a76"
+  },
+  "column_dictionary": {
+    "im04_unified_validation_comparison.csv": "comparison_group separates behavioral_v1_primary (CW0-CW4, E7, E8) from baseline_v1_reference (E3, E10).",
+    "im04_recall_fpr_tradeoff.csv": "Multi-threshold validation operating points for CW0-CW4; E7/E8 populated only at fpr_le_1.0pct (others marked N/A).",
+    "im04_locked_test_reference.csv": "Post-hoc locked test metrics for M1-M4 with bootstrap 95% CI from rq_comparisons.csv.",
+    "im04_feature_gain_shift.csv": "4-group split gain share (%) for CW0-CW4 and locked M2/M4."
+  },
+  "files": {
+    "im04_unified_validation_comparison.csv": {
+      "sha256": "f7bfe8ecfd90f2c92e593eadb1c4ca659cc743581b92c09d9c9f3de380096f11",
+      "size_bytes": 4677
+    },
+    "im04_recall_fpr_tradeoff.csv": {
+      "sha256": "a4d45239247eda584863e33399c38dc1ce33dc885e8892a4e908b7323d91d889",
+      "size_bytes": 6362
+    },
+    "im04_locked_test_reference.csv": {
+      "sha256": "e0bac642029321c877de21ea4b3c792a9f5a8d069d2f523a6e8956440eddacce",
+      "size_bytes": 1717
+    },
+    "im04_feature_gain_shift.csv": {
+      "sha256": "0727f3fd45ddbbf2620e03da8d9840b44a377619be3038ad58248a643d027b19",
+      "size_bytes": 4096
+    },
+    "01_class_weight_sensitivity.png": {
+      "sha256": "b5e80c76139a72fb1d02fee400e873d360e86e691a9ff87bef066a1af2f9d538",
+      "size_bytes": 184150
+    },
+    "02_weight_vs_sampling_comparison.png": {
+      "sha256": "5efc9024c19e79c391e077221f59e1a99631bd7e5a6b826c07678087449d1b26",
+      "size_bytes": 120261
+    },
+    "03_recall_fpr_tradeoff.png": {
+      "sha256": "e1fdd614e5121bedad0bdcca175a89da37432e56da9c444166513e0f03a9d08c",
+      "size_bytes": 147164
+    },
+    "04_feature_gain_shift.png": {
+      "sha256": "4c59fcb996900961bb6785f2714acc7ecd6d354d61fc8ec51e9db4fd19674b48",
+      "size_bytes": 111046
+    }
+  }
+}

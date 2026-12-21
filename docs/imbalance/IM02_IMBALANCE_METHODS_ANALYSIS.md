@@ -2,8 +2,6 @@
 
 Báo cáo này trả lời câu hỏi nghiên cứu trọng tâm **RQ5**: *"Các phương pháp xử lý mất cân bằng ảnh hưởng thế nào đến LightGBM?"* thông qua việc tổng hợp thực nghiệm E3 (M1), E6 (M2), E7–E9, E10 (M3) và M4, phân tích cơ chế thuật toán trên LightGBM, đối chứng với cấu hình thực tế trong kho mã nguồn và kiểm chứng tác động khác nhau của `oversampling` giữa `baseline_v1` và `behavioral_v1`.
 
-- **Nhánh / commit phân tích:** `tung/IM` (`1020d80f8e2152fc3c455c08f0177d90e9a4120c`)
-- **Split hash:** `aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8`
 - **Tệp nguồn chính:**
   - Cấu hình & code: `configs/imbalance/imbalance.yaml`, `configs/models/{baseline,behavioral}.yaml`, `src/imbalance/{strategies,trainer,run_imbalance}.py`, `src/models/preprocessing.py`
   - Kết quả E1–E10: `results/baseline/sparkov/metrics.csv`, `results/behavioral/sparkov/{metrics.csv,run_metadata.json}`, `results/imbalance/sparkov/behavioral_v1/{metrics.csv,sample_counts.csv,run_metadata.json}`, `results/imbalance/sparkov/baseline_v1/{metrics.csv,sample_counts.csv,run_metadata.json}`
@@ -20,7 +18,7 @@ Báo cáo này trả lời câu hỏi nghiên cứu trọng tâm **RQ5**: *"Các
 
 Tất cả thí nghiệm đều dùng chung split hash, seed `42` và siêu tham số LightGBM cố định (`n_estimators=100`, `learning_rate=0.05`, `num_leaves=15`, `n_jobs=4`). Tập Validation có `259,335` giao dịch (`1,538` gian lận, `0.5931%`).
 
-| Thí nghiệm (Cấu hình) | Tập đặc trưng | Chiến lược | Mẫu trước → sau (Pos / Tổng) | Fit (s) | AP (PR-AUC) | $\Delta$AP so với mốc | Threshold (`FPR ≤ 1%`) | Recall | Precision | F1 | FPR | Alert Rate |
+| Thí nghiệm (Cấu hình) | Tập đặc trưng | Chiến lược | Mẫu trước → sau (Pos / Tổng) | `train_seconds` (tổng, s)\* | AP (PR-AUC) | $\Delta$AP so với mốc | Threshold (`FPR ≤ 1%`) | Recall | Precision | F1 | FPR | Alert Rate |
 |---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **E3 (M1)** | `baseline_v1` | `none` | `5,968 / 1,037,340` → không đổi | 3.66 | 0.880187 | mốc E3 | 0.0164 | 0.9428 | 0.3601 | 0.5211 | 0.01000 | 0.01553 |
 | **E10 (M3)** | `baseline_v1` | `oversampling` (0.1) | `5,968 / 1,037,340` → `103,137 / 1,134,509` | 5.99 | 0.870198 | -0.009989 (-1.13%) | 0.3076 | 0.9454 | 0.3611 | 0.5226 | 0.00998 | 0.01553 |
@@ -29,7 +27,7 @@ Tất cả thí nghiệm đều dùng chung split hash, seed `42` và siêu tham
 | **E8 (M4)** | `behavioral_v1` | `oversampling` (0.1) | `5,968 / 1,037,340` → `103,137 / 1,134,509` | 8.56 | **0.900782** | **+0.005692 (+0.64%)** | 0.2242 | 0.9525 | 0.3624 | 0.5251 | 0.01000 | 0.01559 |
 | **E9** | `behavioral_v1` | `class_weight` (auto) | `5,968 / 1,037,340` → không đổi (`spw=172.82`) | 8.21 | 0.878508 | -0.016582 (-1.85%) | 0.7736\* | 0.9428 | 0.3601 | 0.5211 | 0.01000 | 0.01553 |
 
-*\*Ghi chú:* Ngưỡng của M1–M4 đọc trực tiếp từ `ablation/validation/ablation_validation.csv`. E7 và E9 không nằm trong bộ khóa M1–M4 nên ngưỡng `FPR ≤ 1%` được tính lại chỉ đọc trên tệp dự đoán validation `results/imbalance/sparkov/behavioral_v1/lgbm_{undersampling,class_weight}_predictions.csv` bằng đúng hàm `src.evaluation.threshold.threshold_for_fpr` (không chạm tập Test). Thời gian fit của E3/E6 lấy từ run khóa ablation (`3.66s`, `5.65s`); trong `results/behavioral/sparkov/metrics.csv`, E6 ghi `6.36s`.
+*\*Ghi chú:* Ngưỡng của M1–M4 đọc trực tiếp từ `ablation/validation/ablation_validation.csv`. E7 và E9 không nằm trong bộ khóa M1–M4 nên ngưỡng `FPR ≤ 1%` được tính lại chỉ đọc trên tệp dự đoán validation `results/imbalance/sparkov/behavioral_v1/lgbm_{undersampling,class_weight}_predictions.csv` bằng đúng hàm `src.evaluation.threshold.threshold_for_fpr` (không chạm tập Test). Về `train_seconds`: trong `src/models/train.py` (`E3/M1`, `E6/M2`), `train_seconds` gồm **`prep + fit`**; trong `src/imbalance/trainer.py` (`E7`, `E8/M4`, `E9`, `E10/M3`, run cũ `baseline_v1`), `train_seconds` gồm **`prep + resample + fit`**. Chênh lệch giữa các phiên chạy cùng AP — như `E10` (`5.99s`) so với run cũ `baseline_v1 oversampling` (`3.94s`), hoặc `E6` khóa ablation (`5.65s`) so với `results/behavioral/sparkov/metrics.csv` (`6.36s`) — là biến thiên đo lường giữa các phiên chạy và môi trường.
 
 ![So sánh E3, E6, E7-E10 trên tập Validation](../../results/imbalance/analysis/03_im02_methods_comparison.png)
 
@@ -46,7 +44,7 @@ Tập Test có `555,719` giao dịch (`2,145` gian lận, `0.3860%`). Toàn bộ
 
 Kết quả bootstrap trên Test (`n=500`, `seed=42`, đọc từ `results/evaluation/sparkov/ablation/test/rq_comparisons.csv`):
 
-| Mã RQ | So sánh | Chỉ số | Chênh lệch (`B − A`) | KTC 95% | Tỷ lệ mẫu B > A | Có ý nghĩa 95% |
+| Mã RQ | So sánh | Chỉ số | Chênh lệch (`B − A`) | KTC 95% | Tỷ lệ mẫu B tốt hơn A\* | Có ý nghĩa 95% |
 |---|---|---|---:|---|---:|---|
 | RQ1a | M1 → M2 (hành vi, không cân bằng) | AP | +0.014465 | `[-0.001649, +0.031545]` | 0.954 | Không |
 | **RQ1b** | **M3 → M4 (hành vi, có oversampling)** | **AP** | **+0.034371** | **`[+0.027922, +0.041520]`** | **1.000** | **Có** |
@@ -58,13 +56,15 @@ Kết quả bootstrap trên Test (`n=500`, `seed=42`, đọc từ `results/evalu
 | **RQ3** | **M1 → M4 (toàn hệ thống)** | **AP** | **+0.025633** | **`[+0.015588, +0.036221]`** | **1.000** | **Có** |
 | **RQ3** | **M1 → M4 (toàn hệ thống)** | **Recall** | **+0.011655** | **`[+0.001873, +0.021498]`** | **0.990** | **Có** |
 
-Cần đọc các con số này một cách trung thực: **M4 (oversampling + behavioral_v1) đạt AP cao nhất cả trên Validation (`0.900782`) lẫn Test (`0.855711`), nhưng riêng hiệu ứng biên của `oversampling` (`M2 → M4`, RQ2b) chưa đạt ý nghĩa thống kê ở mức 95% trên Test.** Hơn nữa, tại ngưỡng khóa từ Validation, M4 có Precision thấp hơn (`-0.0108`) và FPR cao hơn (`+0.00045`) đáng kể so với M2, vì xác suất đầu ra sau oversampling bị dịch chuyển mạnh (`0.0111 → 0.2242`) và phản ứng khác trước sự sụt giảm tỷ lệ gian lận của tập Test.
+*\*Trong `src/evaluation/stats.py` (`paired_bootstrap`), với `FPR` giá trị thấp hơn là tốt hơn (`d < 0`), còn với `AP`, `Recall` và `Precision` giá trị cao hơn là tốt hơn (`d > 0`).*
+
+Cần đọc các con số này một cách trung thực: **M4 (oversampling + behavioral_v1) đạt AP cao nhất cả trên Validation (`0.900782`) lẫn Test (`0.855711`), nhưng riêng hiệu ứng biên của `oversampling` (`M2 → M4`, RQ2b) chưa đạt ý nghĩa thống kê ở mức 95% trên Test.** Hơn nữa, cả `M2` và `M4` đều khóa ngưỡng theo `FPR_val ≤ 1%` và đều chịu chung mức giảm tỷ lệ gian lận từ Validation sang Test, nên không thể quy nguyên nhân cho con số ngưỡng `0.2242` cao hơn `0.0111`. Số liệu thực tế trong `ablation_test.csv` cho thấy trên Test, `M4` bắt ít hơn `M2` 5 ca gian lận (`TP = 1,994` vs `1,999`) nhưng sinh thêm **`247` báo động giả** (`FP = 5,067` vs `4,820`), khiến Precision giảm (`0.2824` vs `0.2932`) và FPR tăng (`0.00915` vs `0.00871`) — tức là phân phối/mật độ điểm đuôi quanh ngưỡng cắt trên Test của `M4` kém chặt hơn `M2`.
 
 ### 1.3. Đối chứng phụ ngoài E7–E10: run cũ của LightGBM, LR và RF trên `baseline_v1`
 
 Tách riêng để **không trộn lẫn** với chuỗi E7–E10 chính thức (`behavioral_v1` + E10):
 
-| Nhóm nguồn (commit) | Mô hình | Chiến lược | AP Validation | $\Delta$AP vs `none` cùng mô hình | Thời gian fit (s) |
+| Nhóm nguồn (commit) | Mô hình | Chiến lược | AP Validation | $\Delta$AP vs `none` cùng mô hình | `train_seconds` (tổng, s) |
 |---|---|---|---:|---:|---:|
 | Run cũ `baseline_v1` (`9dc96074`) | LightGBM | `undersampling` (0.1) | 0.866200 | -0.013987 | 2.28 |
 | Run cũ `baseline_v1` (`9dc96074`) | LightGBM | `oversampling` (0.1) | 0.870198 | -0.009989 | 3.94 |
@@ -78,7 +78,7 @@ Tách riêng để **không trộn lẫn** với chuỗi E7–E10 chính thức 
 
 Điểm đáng chú ý là **ba họ mô hình phản ứng rất khác nhau trên cùng `baseline_v1`**:
 - **Logistic Regression** là mô hình tuyến tính, bị giới hạn mạnh bởi tính phi tuyến của gian lận (AP gốc chỉ `0.241`); cả ba chiến lược đều làm giảm AP, nặng nhất là `class_weight="balanced"` (`-0.0726`).
-- **Random Forest** chia nhánh theo Gini/entropy với bagging sâu, không dùng gradient/hessian tích lũy. Nhân bản lớp dương (`oversampling`) làm tăng đa dạng mẫu dương trong từng bootstrap tree và tăng AP rõ rệt (`+0.0198`), dù chi phí fit vọt lên `243s`. Ngược lại, `undersampling` vứt bỏ 93.7% lớp âm khiến phương sai rừng tăng mạnh (`-0.0419`).
+- **Random Forest** chia nhánh theo Gini/entropy với bagging sâu, không dùng gradient/hessian tích lũy. Nhân bản lớp dương (`oversampling`) làm tăng số lượng và tần suất xuất hiện của các mẫu dương hiện có trong từng bootstrap tree (nhân bản nguyên xi không tạo thêm đa dạng thông tin mới) và tăng AP rõ rệt (`+0.0198`), dù chi phí fit vọt lên `243s`. Ngược lại, `undersampling` loại bỏ **`94.21%` lớp âm** (`(1,031,372 − 59,680) / 1,031,372`, tương đương loại `93.67%` tổng số dòng train), khiến phương sai rừng tăng mạnh (`-0.0419`).
 - **LightGBM** tối ưu hóa Weighted Binary Cross-Entropy qua boosting cây nông (`num_leaves=15`). Trọng số quá lớn (`scale_pos_weight = 172.82`) làm biến dạng Hessian/gain tách nhánh và gây tụt AP nghiêm trọng trên `baseline_v1` (`-0.0914`), trong khi trên `behavioral_v1` mức tụt nhẹ hơn (`-0.0166`).
 
 ---
@@ -98,6 +98,8 @@ Giữ nguyên toàn bộ `1,031,372` mẫu lớp `0` và nhân bản ngẫu nhi�
 Trong repo (`src/imbalance/strategies.py`), `lr` và `rf` dùng `class_weight="balanced"` với công thức hai lớp cân bằng:
 
 $$w_c = \frac{N}{2 N_c}$$
+
+Trên tập train Sparkov (`N = 1,037,340`, `N_neg = 1,031,372`, `N_pos = 5,968`), công thức này cho `w_1 = 86.9085` và `w_0 = 0.5029`, tức là **tỷ lệ phạt tương đối `w_1 / w_0 = 172.817024`** — giống hệt `scale_pos_weight = auto = N_neg / N_pos` của `lgbm`. Điểm khác biệt duy nhất là hệ số chuẩn hóa tổng thể `~0.5029`: nếu dùng trực tiếp trong boosting có hằng số điều chuẩn `reg_lambda` cố định thì tổng Hessian $H_j$ sẽ giảm xấp xỉ một nửa so với `scale_pos_weight`.
 
 Riêng `lgbm` dùng `scale_pos_weight = N_neg / N_pos = 172.817024` (giữ nguyên trọng số lớp âm bằng `1`, nhân trọng số lớp dương lên `172.82`). So với `oversampling` tỷ lệ `0.1` (tương đương hệ số nhân hiệu dụng chỉ ~`17.28×`), `scale_pos_weight = auto` mạnh gấp **10 lần**. Khi kết hợp với cấu hình `learning_rate=0.05`, `num_leaves=15`, `n_estimators=100` và không điều chỉnh `min_child_weight`/`reg_lambda`, tổng Hessian bị phình ở các vùng gian lận thưa, làm giảm mạnh độ mịn xếp hạng (`E9: 0.8785`, run cũ `baseline_v1: 0.7888`).
 
@@ -156,12 +158,12 @@ Tổng hợp từ `results/imbalance/analysis/im02_behavioral_vs_baseline_effect
 3. **Kiểm chứng bằng `feature_importance.csv` (điểm cần báo cáo trung thực):**
    - Giả thuyết đơn giản "sau oversampling, đặc trưng hành vi chiếm tỷ trọng gain lớn hơn" **không được ủng hộ hoàn toàn bởi tỷ trọng gain (`gain_share`)**.
    - Trong `M2` (`behavioral_v1`, `none`), 10 đặc trưng hành vi đóng góp **`13.30%`** tổng gain (`hist_amt_mean` `3.55%`, `hour_deviation` `3.46%`, `amt_ratio` `2.15%`, `txn_count_24h` `1.29%`, `txn_recency` `1.16%`).
-   - Trong `M4` (`behavioral_v1`, `oversampling`), `amt` nhảy từ `27.50%` lên **`68.70%`** tổng gain (tương tự ở `M3`, `amt` nhảy từ `31.14%` lên **`72.26%`**), kéo tỷ trọng gain của 10 đặc trưng hành vi giảm xuống còn **`7.13%`** (nhưng giá trị tuyệt đối vẫn tăng do trọng số lớp dương lớn hơn). Đặc trưng hành vi vẫn giữ vai trò lọc tinh ở các nhánh phụ để bù trừ cho sự áp đảo của `amt`.
+   - Trong `M4` (`behavioral_v1`, `oversampling`), `amt` nhảy từ `27.50%` lên **`68.70%`** tổng gain (tương tự ở `M3`, `amt` nhảy từ `31.14%` lên **`72.26%`**), kéo tỷ trọng gain của 10 đặc trưng hành vi giảm xuống còn **`7.13%`**. Theo `feature_importance.csv`, tổng raw gain của 10 đặc trưng hành vi tăng từ `121,308.19` (`M2`) lên `448,567.13` (`M4`), nhưng điều này xuất phát từ việc `RandomOverSampler` nhân bản tần suất mẫu dương và làm thay đổi tổng Hessian (không phải gán trọng số lớp lớn hơn). Đặc trưng hành vi vẫn giữ vai trò lọc tinh ở các nhánh phụ để bù trừ cho sự áp đảo của `amt`.
 
 4. **Phân tích bất đồng và phân khúc (`disagreement_m1_m4.csv`, `segments.csv`, `cold_start_train_fraud.csv`):**
    - Trên Test, M4 bắt thêm **`72`** ca gian lận mà M1 bỏ sót, chỉ bỏ sót lại **`47`** ca M1 bắt được (lợi ròng `+25` ca TP), đồng thời giảm `48` báo động giả (`2,380` chỉ M4 báo nhầm vs `2,428` chỉ M1 báo nhầm).
    - Trong phân khúc `amount >= 1000`, M4 đạt Recall `1.000` (276/276) nhưng FPR tăng mạnh (`0.631` ở M4 vs `0.565` ở M2); ở phân khúc `<10`, M4 đạt Recall `0.776` (M1: `0.633`, M2: `0.803`). Ở nhóm `txn_count_24h >= 6`, M4 giảm FP xuống `1,673` so với `1,774` của M1 (dù cao hơn `1,389` của M2).
-   - Về **cold-start** (`cold_start_train_fraud.csv`): trong tập train có `964` giao dịch đầu tiên của thẻ với tỷ lệ gian lận rất cao **`5.81%`** (`56/964`, gấp ~10 lần nhóm có lịch sử `0.570%`). Tuy nhiên trên tập Test chỉ có đúng `16` dòng cold-start (cả 16 đều là gian lận; M1/M2/M3 bắt `14/16`, M4 bắt `13/16`), nên nhóm này quá nhỏ để kết luận thống kê.
+   - Về **cold-start** (`cold_start_train_fraud.csv`): trong tập train có `964` giao dịch đầu tiên của thẻ với tỷ lệ gian lận **`5.81%`** (`56/964`, gấp ~10 lần nhóm có lịch sử `0.570%`). Trên tập Test có đúng `16` dòng cold-start — khớp với đúng `16` thẻ mới lần đầu xuất hiện trong `fraudTest` (`917 − 901 = 16`). Cả `16/16` (`100%`) đều là gian lận (trái ngược hẳn mức `5.81%` trên Train; M1/M2/M3 bắt `14/16`, M4 bắt `13/16`), nhiều khả năng là đặc thù của trình mô phỏng Sparkov và quá nhỏ để kết luận thống kê; tuyệt đối không suy rộng sang dữ liệu ngân hàng thực.
 
 ---
 
@@ -177,8 +179,8 @@ Tổng hợp từ `results/imbalance/analysis/im02_behavioral_vs_baseline_effect
 
 ### Liên hệ tài liệu tham khảo
 
-- **[4]** Salekshahrezaee et al. (2023), *"The Effect of Feature Extraction and Data Sampling on Credit Card Fraud Detection"*, DOI: `https://doi.org/10.1186/s40537-023-00684-w`: nhấn mạnh hiệu quả của tái lấy mẫu phụ thuộc mạnh vào chất lượng biểu diễn đặc trưng đầu vào `[CẦN ĐỐI CHIẾU TOÀN VĂN PDF cho các bộ dữ liệu, kỹ thuật sampling/extraction và bảng số liệu cụ thể]`. Phát hiện của dự án (oversampling chỉ có lợi trên `behavioral_v1`, bất lợi trên `baseline_v1`) phù hợp với nguyên lý này.
-- **[5]** Du et al. (2023), *"AutoEncoder and LightGBM for Credit Card Fraud Detection Problems"*, DOI: `https://doi.org/10.3390/sym15040870`: đề xuất kết hợp biểu diễn đặc trưng phi tuyến với LightGBM cho dữ liệu gian lận mất cân bằng `[CẦN ĐỐI CHIẾU TOÀN VĂN PDF cho kiến trúc AutoEncoder, hàm mất mát và thông số LightGBM trong bài gốc]`.
+- **[4]** Salekshahrezaee et al. (2023), *"The Effect of Feature Extraction and Data Sampling on Credit Card Fraud Detection"*, DOI: `https://doi.org/10.1186/s40537-023-00684-w`. Tài liệu này nhấn mạnh rằng hiệu quả của tái lấy mẫu phụ thuộc mạnh vào chất lượng biểu diễn đặc trưng đầu vào, phù hợp với phát hiện trong dự án (oversampling chỉ có lợi trên `behavioral_v1` và bất lợi trên `baseline_v1`). Các bộ dữ liệu, kỹ thuật sampling/extraction và bảng số liệu cụ thể trong bài gốc hiện.
+- **[5]** Du et al. (2023), *"AutoEncoder and LightGBM for Credit Card Fraud Detection Problems"*, DOI: `https://doi.org/10.3390/sym15040870`. Tài liệu này đề xuất kết hợp biểu diễn đặc trưng phi tuyến với LightGBM cho dữ liệu gian lận mất cân bằng. Kiến trúc AutoEncoder, hàm mất mát và thông số LightGBM cụ thể trong bài gốc hiện.
 
 ---
 
