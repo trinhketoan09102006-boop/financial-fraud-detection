@@ -1,25 +1,28 @@
 check,area,status,detail
-C01,split,PASS,"7 metrics files, all split_hash = aabb7d14…"
-C02,protocol,PASS,"seed = 42, train/validation rows đúng ở mọi file"
-C03,registry,PASS,E1–E10 mỗi thí nghiệm có đúng 1 dòng với model/feature/strategy đúng plan
-C04,registry,WARN,"Có kết quả ngoài E1–E10, không có experiment_id: results/imbalance/sparkov_lr/metrics.csv, results/imbalance/sparkov_rf/metrics.csv. Coi là khám phá, không dùng để chọn A/B."
-C05,provenance,PASS,5 commit được ghi đều có trong lịch sử main
-C06,consistency,PASS,15 cặp AP giữa các file khớp (sai số ≤ 1e-9)
-C07,consistency,PASS,AP tham chiếu trong configs/evaluation.yaml khớp file E3/E6/E8/E10
-C08,selection,PASS,A = lgbm (E6) và B = oversampling (E8) đúng là AP validation cao nhất
-C09,selection,WARN,"B thắng chiến lược thứ hai chỉ 0.0019 AP trên validation, một seed, không có khoảng tin cậy"
-C10,leakage,PASS,"Resample chỉ trên train (before = 1.037.340 dòng train), tỷ lệ minority/majority = 0,1"
-C11,threshold,PASS,"lock.json, threshold JSON, bảng validation và bảng test dùng đúng 4 ngưỡng chọn trên validation"
-C12,test lock,PASS,Khóa 2026-12-18T11:31:52+00:00 trước khi chấm test 2026-12-18T11:43:05+00:00
-C13,provenance,PASS,Commit code trong lock (9609786) nằm trong lịch sử main
-C14,test lock,WARN,"test_results_sha256 chỉ khớp khi đổi xuống dòng sang CRLF: file được ghi trên Windows, git chuẩn hóa thành LF. Nội dung không đổi; nên băm theo LF."
-C15,metrics,PASS,Precision/Recall/F1/FPR trong mọi bảng tính lại đúng từ TP/FP/TN/FN; tổng dòng và số fraud đúng từng split
-C16,threshold,PASS,Mọi ngưỡng chọn trên validation có FPR ≤ 0.01
-C17,threshold,INFO,"FPR thực tế trên test tại ngưỡng khóa: M1 0.0092, M2 0.0087, M3 0.0092, M4 0.0092 (mục tiêu 0.01)"
-C18,consistency,PASS,20 dòng rq_comparisons khớp chênh lệch trong ablation_test.csv
-C19,test lock,PASS,9 file prediction đã commit chỉ chứa split validation
-C20,consistency,PASS,Mỗi file prediction có đủ 259.335 trans_num duy nhất
-C21,repo,WARN,"9 file prediction theo dòng đã commit, tổng 159 MB. Plan: không commit dữ liệu theo dòng nếu nhóm chưa cho phép; nên chuyển ra ngoài Git hoặc LFS."
-C22,metrics,PASS,"AP được tính bằng Average Precision kiểu bậc thang (sklearn hoặc bản tương đương có test) ở: src\evaluation\metrics.py, src\evaluation\run_validation.py, src\evaluation\stats.py, src\features\fa01_reporting.py, src\features\feature_ablation_analysis.py, src\features\feature_importance_analysis.py, src\features\temporal_window_analysis.py, src\features\tw01_reporting.py, src\imbalance\analyze_im01_im02.py, src\imbalance\run_class_weight_sensitivity.py, src\imbalance\run_imbalance.py, src\models\freeze_development_study.py, src\models\lightgbm_study.py, src\models\plot_lightgbm_study.py, src\models\run_baselines.py, src\models\run_behavioral.py, src\models\run_development_holdout.py, src\models\run_feature_ablation.py, src\models\run_optimization.py, src\models\run_sensitivity.py, src\models\run_temporal_window.py"
-C23,test lock,PASS,"9 run_metadata.json không dùng test: 4 file chấm trên validation, 5 file theo giao thức lồng (fit/tuning trong train, validation làm holdout)"
-C24,provenance,WARN,"Chạy khi code chưa commit (git_status không rỗng), nên commit_hash ghi trong metadata không chứa đúng code đã chạy: results/imbalance/class_weight_sensitivity/sparkov/run_metadata.json, results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/run_metadata.json, results/lightgbm/sparkov/optimization/optuna_tuning_v1/run_metadata.json, results/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/run_metadata.json, results/lightgbm/sparkov/temporal_window/tw_tuning_v1/run_metadata.json"
+C01,split,PASS,"7 metrics files, all split_hash = aabb7d14â€¦"
+C02,protocol,PASS,"seed = 42, train/validation rows Ä‘Ãºng á»Ÿ má»i file"
+C03,registry,PASS,E1â€“E10 má»—i thÃ­ nghiá»‡m cÃ³ Ä‘Ãºng 1 dÃ²ng vá»›i model/feature/strategy Ä‘Ãºng plan
+C04,registry,WARN,"CÃ³ káº¿t quáº£ ngoÃ i E1â€“E10, khÃ´ng cÃ³ experiment_id: results/imbalance/sparkov_lr/metrics.csv, results/imbalance/sparkov_rf/metrics.csv. Coi lÃ  khÃ¡m phÃ¡, khÃ´ng dÃ¹ng Ä‘á»ƒ chá»n A/B."
+C05,provenance,PASS,5 commit Ä‘Æ°á»£c ghi Ä‘á»u cÃ³ trong lá»‹ch sá»­ main
+C06,consistency,PASS,15 cáº·p AP giá»¯a cÃ¡c file khá»›p (sai sá»‘ â‰¤ 1e-9)
+C07,consistency,PASS,AP tham chiáº¿u trong configs/evaluation.yaml khá»›p file E3/E6/E8/E10
+C08,selection,PASS,A = lgbm (E6) vÃ  B = oversampling (E8) Ä‘Ãºng lÃ  AP validation cao nháº¥t
+C09,selection,WARN,"B tháº¯ng chiáº¿n lÆ°á»£c thá»© hai chá»‰ 0.0019 AP trÃªn validation, má»™t seed, khÃ´ng cÃ³ khoáº£ng tin cáº­y"
+C10,leakage,PASS,"Resample chá»‰ trÃªn train (before = 1.037.340 dÃ²ng train), tá»· lá»‡ minority/majority = 0,1"
+C11,threshold,PASS,"lock.json, threshold JSON, báº£ng validation vÃ  báº£ng test dÃ¹ng Ä‘Ãºng 4 ngÆ°á»¡ng chá»n trÃªn validation"
+C12,test lock,PASS,KhÃ³a 2026-12-18T11:31:52+00:00 trÆ°á»›c khi cháº¥m test 2026-12-18T11:43:05+00:00
+C13,provenance,PASS,Commit code trong lock (9609786) náº±m trong lá»‹ch sá»­ main
+C14,test lock,WARN,"test_results_sha256 chá»‰ khá»›p khi Ä‘á»•i xuá»‘ng dÃ²ng sang CRLF: file Ä‘Æ°á»£c ghi trÃªn Windows, git chuáº©n hÃ³a thÃ nh LF. Ná»™i dung khÃ´ng Ä‘á»•i; nÃªn bÄƒm theo LF."
+C15,metrics,PASS,Precision/Recall/F1/FPR trong má»i báº£ng tÃ­nh láº¡i Ä‘Ãºng tá»« TP/FP/TN/FN; tá»•ng dÃ²ng vÃ  sá»‘ fraud Ä‘Ãºng tá»«ng split
+C16,threshold,PASS,Má»i ngÆ°á»¡ng chá»n trÃªn validation cÃ³ FPR â‰¤ 0.01
+C17,threshold,INFO,"FPR thá»±c táº¿ trÃªn test táº¡i ngÆ°á»¡ng khÃ³a: M1 0.0092, M2 0.0087, M3 0.0092, M4 0.0092 (má»¥c tiÃªu 0.01)"
+C18,consistency,PASS,20 dÃ²ng rq_comparisons khá»›p chÃªnh lá»‡ch trong ablation_test.csv
+C19,test lock,PASS,9 file prediction Ä‘Ã£ commit chá»‰ chá»©a split validation
+C20,consistency,PASS,Má»—i file prediction cÃ³ Ä‘á»§ 259.335 trans_num duy nháº¥t
+C21,repo,WARN,"9 file prediction theo dÃ²ng Ä‘Ã£ commit, tá»•ng 159 MB. Plan: khÃ´ng commit dá»¯ liá»‡u theo dÃ²ng náº¿u nhÃ³m chÆ°a cho phÃ©p; nÃªn chuyá»ƒn ra ngoÃ i Git hoáº·c LFS."
+C22,metrics,PASS,"AP Ä‘Æ°á»£c tÃ­nh báº±ng Average Precision kiá»ƒu báº­c thang (sklearn hoáº·c báº£n tÆ°Æ¡ng Ä‘Æ°Æ¡ng cÃ³ test) á»Ÿ: src\evaluation\metrics.py, src\evaluation\run_validation.py, src\evaluation\stats.py, src\features\fa01_reporting.py, src\features\feature_ablation_analysis.py, src\features\feature_importance_analysis.py, src\features\temporal_window_analysis.py, src\features\tw01_reporting.py, src\imbalance\analyze_im01_im02.py, src\imbalance\run_class_weight_sensitivity.py, src\imbalance\run_imbalance.py, src\models\freeze_development_study.py, src\models\lightgbm_study.py, src\models\plot_lightgbm_study.py, src\models\run_baselines.py, src\models\run_behavioral.py, src\models\run_development_holdout.py, src\models\run_feature_ablation.py, src\models\run_optimization.py, src\models\run_sensitivity.py, src\models\run_temporal_window.py"
+C23,test lock,PASS,"9 run_metadata.json khÃ´ng dÃ¹ng test: 4 file cháº¥m trÃªn validation, 5 file theo giao thá»©c lá»“ng (fit/tuning trong train, validation lÃ m holdout)"
+C24,provenance,WARN,"Cháº¡y khi code chÆ°a commit (git_status khÃ´ng rá»—ng), nÃªn commit_hash ghi trong metadata khÃ´ng chá»©a Ä‘Ãºng code Ä‘Ã£ cháº¡y: results/imbalance/class_weight_sensitivity/sparkov/run_metadata.json, results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/run_metadata.json, results/lightgbm/sparkov/optimization/optuna_tuning_v1/run_metadata.json, results/lightgbm/sparkov/sensitivity/sensitivity_tuning_v1/run_metadata.json, results/lightgbm/sparkov/temporal_window/tw_tuning_v1/run_metadata.json"
+D01,consistency,PASS,AP tÃ­nh láº¡i tá»« 9 file prediction khá»›p metrics.csv
+D02,leakage,PASS,"train < validation < test theo thá»i gian, khÃ´ng chá»“ng láº¥n"
+D03,leakage,INFO,"4/218 tháº» cÃ³ fraud á»Ÿ test (1.8%) Ä‘Ã£ tá»«ng cÃ³ fraud á»Ÿ train/validation. KhÃ´ng pháº£i leakage nhÃ£n, nhÆ°ng náº¿u tá»· lá»‡ cao thÃ¬ mÃ´ hÃ¬nh cÃ³ thá»ƒ â€˜nhá»› tháº»â€™ qua feature gáº§n Ä‘á»‹nh danh (age_at_transaction, merchant)."
