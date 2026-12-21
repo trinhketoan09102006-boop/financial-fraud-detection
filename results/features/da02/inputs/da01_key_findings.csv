@@ -1,0 +1,11 @@
+behavioral_pattern,feature_group,group,sample_count,fraud_count,fraud_rate,fraud_rate_lift,interpretation,limitation
+1h frequency: 3–5 giao dịch trước anchor,Frequency,"(2.0, 5.0]",3247,319,0.09824453341546042,17.076572435186616,Rate trong nhóm cao hơn baseline train.,Nhóm nhỏ hơn toàn bộ train; mô tả không chứng minh nguyên nhân.
+24h frequency: 11–20 giao dịch trước anchor,Frequency,"(10.0, 20.0]",41724,75,0.0017975266033937302,0.3124407249940436,Rate thấp hơn baseline; tần suất cao không mặc định đồng nghĩa fraud.,Nhóm có ít fraud; xem cả số đếm và cửa sổ khác.
+7d frequency: không có giao dịch trong 7 ngày,Frequency,"(-inf, 0.0]",1209,58,0.04797353184449959,8.338616542153687,Rate tăng nhưng đây không phải định nghĩa cold-start.,Nhóm có thể gồm thẻ có lịch sử xa hơn 7 ngày.
+7d frequency: trên 60 giao dịch,Frequency,"(60.0, inf]",28308,20,0.0007065140596297867,0.12280417134992677,Rate thấp hơn baseline trên nhóm hoạt động dày.,Liên hệ trên train không xác lập quan hệ nhân quả.
+amt_ratio > 10,Amount,"(10.0, inf]",7047,1926,0.27330779054916987,47.50554682444301,Số tiền hiện tại vượt mười lần trung bình lịch sử được định nghĩa trong feature contract.,Tỷ lệ dựa trên mean lịch sử; nhóm không đo lường hiệu suất dự báo.
+amt_ratio thiếu,Amount,Missing,964,56,0.058091286307053944,10.097254513699621,Lịch sử chưa xác định có liên hệ với nhóm rate cao.,Thiếu ratio không đồng nghĩa cold-start; giá trị không được điền.
+Giờ nguồn 22,Temporal baseline,22,53596,1519,0.028341667288603628,4.926264266950417,Giờ này có fraud count lớn nhất và rate thuộc nhóm cao.,Không có timezone; không suy luận hành vi thực tế.
+Merchant mới,Novelty,New,442345,3419,0.007729261097107461,1.3434771626128441,P(Fraud | merchant mới) cao hơn baseline.,Merchant mới có thể phản ánh lịch sử thẻ ngắn hoặc đổi hành vi.
+Category mới,Novelty,New,12993,370,0.02847687216193335,4.949765175680285,P(Fraud | category mới) cao hơn baseline.,Nhóm nhỏ hơn familiar; novelty không phải bằng chứng gian lận.
+Cold-start: giao dịch đầu tiên theo timestamp của thẻ,Cold-start,first observed transaction for card,964,56,0.058091286307053944,10.097254513699621,Tỷ lệ novelty merchant/category trong cold-start là 100%; fraud rate của nhóm có lịch sử là 0.570%.,Sự kiện sớm nhất phụ thuộc phạm vi dữ liệu; nhóm nhỏ trên dữ liệu mô phỏng.
