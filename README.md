@@ -27,68 +27,55 @@
 
 ## Kiến trúc
 
-Dự án áp dụng **phân lớp nâng cao (Advanced Data Classification)** để phát hiện giao dịch gian lận. Nhóm so sánh Logistic Regression, Random Forest và LightGBM trên hai bộ đầu vào gồm 9 đặc trưng cơ sở hoặc đủ 19 đặc trưng sau khi bổ sung lịch sử theo thẻ.
-
-[![Sơ đồ hệ thống gồm dữ liệu Sparkov, đánh giá chính, nghiên cứu LightGBM mở rộng và hai chế độ demo](docs/architecture.svg)](docs/architecture.svg)
-
-**Cách đọc sơ đồ.** Hai nhánh nghiên cứu dùng chung dữ liệu đã chuẩn hóa. Các đặc trưng hành vi chỉ dùng giao dịch có thời điểm trước giao dịch đang xét. Mũi tên nét đứt thể hiện bước bàn giao còn chờ phê duyệt.
-
-| Quy trình | Huấn luyện | Chọn cấu hình và ngưỡng | Đánh giá sau khi khóa |
-|---|---|---|---|
-| [M1–M4](results/evaluation/sparkov/ablation/lock.json) | Train · 1.037.340 dòng | Validation · 259.335 dòng | Test · 555.719 dòng |
-| [LightGBM mở rộng](docs/lightgbm_optimization_report.md) | Fit · 829.872 dòng | Tuning · 207.468 dòng | Validation gốc · 259.335 dòng |
-
-<details>
-<summary>Xem luồng xử lý chi tiết từ dữ liệu đến đánh giá và demo</summary>
-
 ```mermaid
 flowchart LR
-    subgraph DATA["Sparkov · Chuẩn bị dữ liệu"]
-        A[("fraudTrain.csv")] --> B["Kiểm tra và chuẩn hóa<br/>Chia theo thời gian"]
-        B --> C["9 biến cơ sở<br/>+ 10 biến hành vi"]
-        T[("fraudTest.csv<br/>Test đã khóa")]
+    subgraph Sources
+        A[fraudTrain.csv]
+        B[fraudTest.csv]
     end
 
-    subgraph MAIN["Đánh giá chính · E1–E10"]
-        M["Train · E1–E6<br/>LR · RF · LightGBM"]
-        S["E7–E10<br/>Lấy mẫu và trọng số lớp"]
-        L["Validation · M1–M4<br/>Khóa ngưỡng theo FPR 1%"]
-        R["Đánh giá test<br/>AP · Bootstrap · FP/FN"]
-        M --> S --> L --> R
-    end
+    A & B --> C[Data Processing<br/>Audit & Temporal Split]
+    C --> D[(Processed Data)]
+    D -->|train| EDA[Exploratory<br/>Data Analysis]
+    D --> E[Feature Engineering<br/>Behavioral Analysis]
+    E --> F[(Feature Sets<br/>9 / 19 features)]
 
-    subgraph STUDY["LightGBM mở rộng · Chỉ dùng train và validation gốc"]
-        F["Chia train theo thời gian<br/>Fit 80% · Tuning 20%"]
-        FA["FA0–FA5 · Nhóm đặc trưng<br/>TW0–TW4 · Cửa sổ"]
-        HP["S00–S20 · Độ nhạy<br/>Optuna · 20 lượt"]
-        K["Khóa trên tuning<br/>Cấu hình và ngưỡng"]
-        H["Holdout · Validation gốc<br/>34 dòng · 30 mô hình"]
-        F --> FA --> K
-        F --> HP --> K
-        K --> H
-    end
+    F -->|train| G[Machine Learning<br/>LR · RF · LightGBM]
+    G --> H[Imbalanced Learning]
+    H --> I[Model Selection<br/>Threshold Lock]
+    F -->|validation| I
+    I --> J[Model Evaluation<br/>M1–M4]
+    F -->|locked test| J
 
-    subgraph DEMO["Demo ngoại tuyến"]
-        DEV["Development<br/>Baseline + mẫu mô phỏng"]
-        FIN["Final · Chờ duyệt<br/>Mẫu test cố định"]
-        CHECK["Kiểm tra mô hình<br/>Đặc trưng và ngưỡng"]
-        OUT["Chấm điểm<br/>Cảnh báo"]
-        DEV --> CHECK --> OUT
-        FIN -.-> CHECK
-    end
+    F -->|train| K[LightGBM Research<br/>Fit & Tuning]
+    K --> L[Feature Ablation<br/>Temporal Window]
+    K --> M[Parameter Sensitivity<br/>Optuna]
+    L & M --> N[Development Holdout]
+    F -->|validation| N
 
-    C --> M
-    C --> F
-    T -->|"Cùng quy tắc tạo đặc trưng"| R
-    L -.->|"Sau khi nhóm duyệt"| FIN
+    J & N & EDA --> R[(Results & Reports)]
+
+    G -->|baseline| O[(Model Artifacts)]
+    O --> P[Offline Demo]
+    I -. approved handoff .-> P
+    P --> Q[(Fraud Alerts)]
 ```
 
-- **E1–E6** so sánh ba thuật toán trên hai bộ đặc trưng. AP trên validation quyết định thuật toán dùng tiếp ở E7–E10.
-- **E7–E10** so sánh undersampling, oversampling và trọng số lớp. Nhóm áp dụng chiến lược được chọn cho cả bộ cơ sở để hoàn thành phép so sánh M1–M4.
-- **FA, TW, S và Optuna** khảo sát nhóm đặc trưng, cửa sổ thời gian và siêu tham số. Nghiên cứu mở rộng không truy cập tập test đã khóa.
-- **Demo** chấm điểm từng giao dịch theo ngưỡng đã lưu. Chế độ final cần bộ bàn giao và danh sách mẫu được nhóm phê duyệt.
+Hệ thống được xây dựng theo hướng **Advanced Data Classification**, kết hợp khai phá hành vi khách hàng và học máy để phát hiện giao dịch tài chính gian lận trên dữ liệu mất cân bằng.
 
-</details>
+| Thành phần | Chức năng |
+|---|---|
+| Data Processing | Kiểm tra, chuẩn hóa và chia dữ liệu theo thời gian |
+| Feature Engineering | Xây dựng đặc trưng từ thông tin giao dịch và lịch sử hành vi khách hàng |
+| Machine Learning | Huấn luyện và so sánh Logistic Regression, Random Forest và LightGBM |
+| Imbalanced Learning | Đánh giá các chiến lược xử lý mất cân bằng lớp |
+| Model Evaluation | Đánh giá mô hình, lựa chọn ngưỡng và phân tích lỗi |
+| LightGBM Research | Phân tích đóng góp đặc trưng, cửa sổ thời gian và tối ưu siêu tham số |
+| Offline Demo | Chấm điểm rủi ro và cảnh báo giao dịch nghi ngờ gian lận |
+
+Thực nghiệm chính sử dụng validation để lựa chọn cấu hình và ngưỡng trước khi đánh giá trên tập test đã khóa. Nghiên cứu LightGBM mở rộng chia tập train thành fit và tuning, sử dụng validation gốc làm development holdout.
+
+Chế độ demo chính thức yêu cầu mô hình, ngưỡng và danh sách mẫu được nhóm phê duyệt trước khi tích hợp.
 
 ## Trạng thái dự án
 
