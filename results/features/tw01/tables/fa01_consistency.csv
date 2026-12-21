@@ -1,0 +1,3 @@
+temporal_id,fa_id,tuning_ap,holdout_ap,model_sha256_declared,reuse_status
+TW0,FA0,0.8104688133764669,0.8369825021223579,aee7f4cb8981af1c012f4c02498a634939e4401167d0719c91c5ce0da145a5be,same declared model; not an independent run
+TW4,FA1,0.8765552884902997,0.8853018010732893,7f698bd031922edf91436c2f79e071718ea444d5a805f8366f48edd2657b79f3,same declared model; not an independent run
