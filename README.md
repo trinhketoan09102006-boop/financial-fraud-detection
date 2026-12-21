@@ -1,237 +1,362 @@
 # Financial Fraud Detection
 
-> Sprint 2 local update: `app.cli` now provides artifact status/validation, environment verification, a Sprint 1 integration smoke command, and a guarded offline development demo. Development uses the fixed synthetic validation fixture and a Sprint 1 baseline; it is not the selected final model. Final mode remains blocked until the team supplies a locked model, threshold, and approved fixed test sample manifest.
+**Financial Fraud Detection** nghiên cứu bài toán phân lớp giao dịch thẻ tín dụng trên dữ liệu mất cân bằng. Trong 1.852.394 giao dịch mô phỏng của Sparkov, chỉ 0,52% được gắn nhãn gian lận. Nhóm khai phá lịch sử giao dịch theo thẻ để kiểm tra hai yếu tố ảnh hưởng đến khả năng phát hiện gian lận — đặc trưng hành vi và cách xử lý mất cân bằng lớp.
 
-Dự án nghiên cứu phát hiện giao dịch gian lận trên bộ Sparkov Credit Card Transactions Fraud Detection bằng **khai phá hành vi khách hàng** và machine learning. Xử lý mất cân bằng là phương pháp bổ trợ. Dataset Sparkov là dữ liệu mô phỏng, không đại diện trực tiếp cho giao dịch ngân hàng thực.
+> **Kết quả chính.** Khi bổ sung 10 đặc trưng hành vi, LightGBM phát hiện thêm **30 giao dịch gian lận** và giảm **295 cảnh báo nhầm** trên [tập test đã khóa](results/evaluation/sparkov/ablation/test/ablation_test.csv). Hai cấu hình M1 và M2 cùng giữ nguyên phân bố lớp khi huấn luyện và dùng ngưỡng riêng đã chọn trên validation.
+>
+> [Xem kết quả](#kết-quả-hiện-có) · [Vẽ lại biểu đồ từ CSV](#tái-lập-nghiên-cứu-lightgbm) · [Chạy demo ngoại tuyến](#sử-dụng)
 
-Sprint 1 đã tích hợp data engineering, behavioral feature engineering, LR/RF/LightGBM baseline, các adapter xử lý mất cân bằng và evaluation. Phần local system integration của Sprint 2 có CLI và development demo; các thí nghiệm E4–E10/M1–M4, lựa chọn model/strategy chính thức và đánh giá holdout cuối vẫn chờ các thành viên phụ trách. Final demo chưa sẵn sàng vì chưa có final handoff được khóa và protocol test được nhóm duyệt.
+---
 
-## Thành viên
+## Mục lục
 
-| Thành viên | Vai trò | Module |
+- [Kiến trúc](#kiến-trúc)
+- [Trạng thái dự án](#trạng-thái-dự-án)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Cài đặt](#cài-đặt)
+- [Khởi chạy pipeline](#khởi-chạy-pipeline)
+- [Sử dụng](#sử-dụng)
+- [Quy ước dữ liệu](#quy-ước-dữ-liệu)
+- [Kiểm thử](#kiểm-thử)
+- [Quy trình đóng góp](#quy-trình-đóng-góp)
+- [Tài liệu](#tài-liệu)
+- [Tái lập nghiên cứu LightGBM](#tái-lập-nghiên-cứu-lightgbm)
+- [Hướng nâng cấp](#hướng-nâng-cấp)
+
+---
+
+## Kiến trúc
+
+```mermaid
+flowchart TD
+    A["Sparkov CSV"] --> B["Kiểm tra và chuẩn hóa giao dịch"]
+    B --> C["Chia theo thời gian và tạo đặc trưng từ quá khứ"]
+    C --> D["Train"]
+    C --> V["Validation"]
+    C --> T["Test đã khóa"]
+
+    subgraph MAIN["Đánh giá chính"]
+        E["E1–E10 · Huấn luyện và so sánh"] --> L["Khóa M1–M4 và ngưỡng trên validation"]
+        L --> R["Đánh giá test và phân tích lỗi"]
+    end
+
+    subgraph EXT["Nghiên cứu LightGBM mở rộng"]
+        F["Chia train thành fit và tuning"] --> G["Phân tích đặc trưng, cửa sổ và siêu tham số"]
+        G --> H["Khóa cấu hình và ngưỡng trên tuning"]
+        H --> I["Đánh giá trên development holdout"]
+    end
+
+    D --> E
+    V --> L
+    T --> R
+    D --> F
+    V --> I
+```
+
+Dự án thuộc hướng **phân lớp nâng cao (Advanced Data Classification)**. Nhóm so sánh hồi quy logistic với hai phương pháp kết hợp nhiều cây quyết định, Random Forest (bagging) và LightGBM (boosting). Mỗi mô hình nhận thông tin của giao dịch hiện tại và, tùy cấu hình, lịch sử đã quan sát được trước giao dịch đó.
+
+## Trạng thái dự án
+
+**Cập nhật ngày 21/12/2026**
+
+| Mảng | Đã triển khai | Còn cần hoàn thiện hoặc kiểm chứng |
 |---|---|---|
-| Toàn | Data Engineering / System Integration | `src/data/` |
-| Trung | Feature Engineering | `src/features/` |
-| Tú | Machine Learning | `src/models/` |
-| Tùng | Imbalanced Learning | `src/imbalance/` |
-| Khoa | Evaluation | `src/evaluation/` |
+| Dữ liệu và đặc trưng | Kiểm tra dữ liệu, chia theo thời gian, tạo 9 đặc trưng cơ sở và 10 đặc trưng hành vi | Xác minh khả năng tải dữ liệu và tạo lại Parquet trên máy mới |
+| Phân lớp | E1–E6 so sánh ba thuật toán. E7–E10 khảo sát cách xử lý mất cân bằng lớp | Đối chiếu các tệp mô hình và metadata khi bàn giao |
+| Đánh giá | Khóa M1–M4, đánh giá test, bootstrap theo cặp và phân tích lỗi | Kiểm tra khả năng tái lập từ các tệp dự đoán gốc |
+| LightGBM mở rộng | Phân tích nhóm đặc trưng, cửa sổ thời gian, độ nhạy và tối ưu bằng Optuna | Có thể vẽ lại từ CSV. Kiểm tra toàn bộ nghiên cứu cần thêm mô hình và dự đoán |
+| Demo ngoại tuyến | CLI kiểm tra môi trường và chấm điểm mẫu mô phỏng | [Cấu hình final](configs/demo.yaml) đang ở trạng thái `pending` |
 
-## Cấu trúc
+### Kết quả hiện có
+
+**Thuật toán nào tận dụng tốt đặc trưng hành vi?**
+
+Nhóm so sánh ba thuật toán trên cùng tập validation, giữ nguyên phân bố lớp. Chỉ số chính là Average Precision (AP), được [tính bằng `average_precision_score`](src/evaluation/metrics.py) và lưu ở cột `pr_auc`. AP đánh giá cách mô hình xếp hạng giao dịch theo rủi ro trên nhiều ngưỡng.
+
+| Thuật toán | AP với 9 đặc trưng cơ sở | AP với đủ 19 đặc trưng | Thay đổi AP |
+|---|---:|---:|---:|
+| Logistic Regression | E1 · 0,240788 | E4 · 0,371943 | +0,131155 |
+| Random Forest | E2 · 0,855569 | E5 · 0,874862 | +0,019293 |
+| LightGBM | E3 · 0,880187 | E6 · **0,895090** | +0,014903 |
+
+Cả ba thuật toán đều tăng AP sau khi thêm đặc trưng hành vi. Logistic Regression tăng nhiều nhất, còn LightGBM đạt AP cao nhất ở cả hai bộ đặc trưng. Nhóm chọn LightGBM cho bước [so sánh các chiến lược xử lý mất cân bằng](docs/SPRINT2_IMBALANCE.md).
+
+**Xử lý mất cân bằng có giúp ích thêm?**
+
+Trên validation với đủ 19 đặc trưng, oversampling (E8) đạt AP 0,900782, tiếp theo là undersampling (E7) 0,898917 và điều chỉnh trọng số lớp (E9) 0,878508. Nhóm áp dụng oversampling cho cả bộ đặc trưng cơ sở (E10) để tách tác động của việc lấy mẫu khỏi tác động của đặc trưng.
+
+Bốn cấu hình dưới đây dùng cùng tham số LightGBM. Nhóm chọn ngưỡng riêng cho từng cấu hình trên validation với mục tiêu tỷ lệ cảnh báo nhầm (FPR) 1%, rồi [khóa cấu hình và ngưỡng](results/evaluation/sparkov/ablation/lock.json) trước khi đánh giá test.
+
+| Cấu hình | Đặc trưng | Oversampling | AP validation | AP test | Precision test | Recall test | FPR test |
+|---|---|---|---:|---:|---:|---:|---:|
+| M1 · E3 | Cơ sở | Không | 0,8802 | 0,8301 | 27,80% | 91,79% | 0,924% |
+| M2 · E6 | Hành vi | Không | 0,8951 | 0,8445 | 29,32% | 93,19% | 0,871% |
+| M3 · E10 | Cơ sở | Có | 0,8702 | 0,8213 | 28,04% | 92,45% | 0,919% |
+| M4 · E8 | Hành vi | Có | **0,9008** | **0,8557** | 28,24% | 92,96% | 0,915% |
+
+- **Đặc trưng hành vi.** M2 phát hiện 1.999 trong 2.145 giao dịch gian lận, so với 1.969 của M1. Số cảnh báo nhầm giảm từ 5.115 xuống 4.820 tại các ngưỡng đã khóa.
+- **Oversampling.** M4 có AP cao nhất trên validation. Trên test, chênh lệch AP giữa M4 và M2 là +0,0112. [Khoảng tin cậy bootstrap 95%](results/evaluation/sparkov/ablation/test/rq_comparisons.csv) từ −0,0032 đến +0,0255 chứa 0, nên chưa đủ bằng chứng kết luận oversampling cải thiện AP khi đã có đặc trưng hành vi.
+- **Kết hợp cả hai thay đổi.** M4 tăng 0,0256 AP so với M1, với khoảng tin cậy bootstrap 95% từ +0,0156 đến +0,0362. So với M4 ở các ngưỡng đã khóa, M2 phát hiện thêm 5 giao dịch gian lận và giảm 247 cảnh báo nhầm. AP cao nhất và số cảnh báo nhầm thấp nhất thuộc về hai cấu hình khác nhau.
+
+### Nghiên cứu LightGBM mở rộng
+
+Nhóm chia tiếp tập train theo thời gian thành fit (829.872 dòng) và tuning (207.468 dòng). Cấu hình và ngưỡng được chọn trên tuning. Validation gốc đóng vai trò development holdout và đã được dùng trong đánh giá chính. Nghiên cứu này không dùng tập test đã khóa.
+
+| Cấu hình | AP tuning | AP development holdout |
+|---|---:|---:|
+| FA0 · 9 đặc trưng cơ sở | 0,8105 | 0,8370 |
+| FA5 · Đủ 19 đặc trưng | 0,8876 | 0,8949 |
+| S04 · Chỉ đổi `num_leaves` thành 127 | 0,9288 | 0,9248 |
+| Optuna · Trial 0 trong 20 lượt | **0,9402** | **0,9382** |
+
+Khi thêm riêng từng nhóm đặc trưng vào FA0, **tần suất giao dịch** đạt AP holdout cao nhất (0,8853). Trong các cửa sổ đơn, số giao dịch trong 1 giờ đạt 0,8811, so với 0,8566 cho 24 giờ và 0,8743 cho 7 ngày. Kết hợp cả ba cửa sổ đạt 0,8853. Hai thí nghiệm dùng lại cùng cấu hình cho kết quả này.
+
+Ở ngưỡng đã chọn trên tuning, Optuna phát hiện thêm 25 giao dịch gian lận và tạo thêm 46 cảnh báo nhầm so với FA5 trên [development holdout](results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/holdout_results.csv). Không dùng AP 0,9382 để xếp hạng trực tiếp với AP test của M1–M4.
+
+![So sánh AP trên tuning và development holdout của FA0, FA5, S04 và Optuna](results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/05_model_comparison.png)
+
+## Cấu trúc thư mục
 
 ```text
-src/data/         Audit, normalization, temporal split, EDA, mock, Arrow contract
-src/features/     Past-only behavioral features and validator
-src/models/       Train, preprocess, predict, baseline runner
-src/imbalance/    Undersampling, oversampling, class weight, trainer
-src/evaluation/   Metrics, validation threshold, plots
-data/raw/         Source CSVs (currently Git LFS tracked in this repository)
-data/processed/   Local normalized Parquet (ignored)
-data/splits/      Local split Parquet, manifest and metadata (ignored)
-data/features/    Local behavioral Parquet outputs (ignored)
-data/samples/     Fixed 300-row synthetic fixture and split manifest
-configs/          Data contract, split, model, imbalance, evaluation configs
-notebooks/        Data understanding notebook
-results/          EDA aggregates and recorded experiment outputs
-artifacts/        Local fitted model binaries (ignored)
-app/              Offline CLI and guarded fraud scoring demo
-tests/            Unit, integration and smoke tests
-docs/             Contracts, reports and member handoffs
+financial-fraud-detection/
+├── app/                 CLI và demo chấm điểm ngoại tuyến
+├── configs/             Cấu hình dữ liệu, mô hình, đánh giá và demo
+├── data/                CSV nguồn, Parquet cục bộ và mẫu mô phỏng
+├── src/
+│   ├── data/            Kiểm tra, chuẩn hóa và chia dữ liệu
+│   ├── features/        Tạo và kiểm tra đặc trưng hành vi
+│   ├── models/          Huấn luyện, dự đoán và nghiên cứu LightGBM
+│   ├── imbalance/       Lấy mẫu và điều chỉnh trọng số lớp
+│   └── evaluation/      Chọn ngưỡng, tính chỉ số và phân tích lỗi
+├── artifacts/           Mô hình và dự đoán lưu cục bộ
+├── results/             Bảng kết quả, biểu đồ và cấu hình đã khóa
+├── notebooks/           Khám phá dữ liệu
+├── tests/               Kiểm thử đơn vị và tích hợp
+└── docs/                Quy ước dữ liệu, báo cáo và hướng dẫn bàn giao
 ```
 
-## Môi trường
+## Cài đặt
 
-Đã xác minh code và toàn bộ suite trên Python 3.13.7, pandas 2.2.3, PyArrow 22.0.0. `requirements-lock-py313-windows.txt` là version snapshot cho Windows/Python 3.13 được tạo từ dependency closure trong môi trường đó. Cài đặt lock trên một venv sạch chưa được xác minh trong sandbox vì kết nối package index bị chặn. `requirements.txt` là danh sách dependency không pin để tham khảo môi trường khác.
+### Yêu cầu
 
-```powershell
-$repoRoot = 'C:\path\to\financial-fraud-detection'
-Set-Location $repoRoot
-py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-lock-py313-windows.txt
+- Git và Python. Các lệnh dưới đây dùng Python 3.11 trong Windows CMD.
+- Git LFS nếu cần tải CSV nguồn qua Git.
+- Tệp mô hình và metadata tương ứng nếu muốn chạy demo.
+
+### Các bước
+
+Nếu đã có repository, mở CMD tại thư mục gốc và bỏ qua bước clone. Để chỉ xem kết quả, có thể bỏ qua tải dữ liệu lớn khi clone.
+
+```bat
+set "GIT_LFS_SKIP_SMUDGE=1"
+git clone https://github.com/trinhketoan09102006-boop/financial-fraud-detection.git
+set "GIT_LFS_SKIP_SMUDGE="
+cd financial-fraud-detection
+```
+
+Tạo môi trường ảo và kích hoạt trong cửa sổ CMD hiện tại.
+
+```bat
+py -3.11 -m venv .venv
+.venv\Scripts\activate.bat
+```
+
+**Chỉ xem kết quả và vẽ biểu đồ**
+
+Cài ba thư viện dưới đây rồi chuyển đến [Tái lập nghiên cứu LightGBM](#tái-lập-nghiên-cứu-lightgbm).
+
+```bat
+python -m pip install numpy pandas matplotlib
+python -m src.models.plot_lightgbm_study --check-only
+```
+
+**Dùng toàn bộ pipeline và CLI**
+
+Cài các phụ thuộc của dự án.
+
+```bat
+python -m pip install -r requirements.txt
 python -m pip check
+python -m app.cli verify-environment
 ```
 
-Python 3.11.9/pandas 3.1.1/PyArrow 26.0.1 đã được dùng trước đó để kiểm tra Arrow compatibility. Môi trường đó hiện thiếu sklearn/scipy/joblib nên không thể chạy full project suite.
+[Danh sách phiên bản Windows/Python 3.13](requirements-lock-py313-windows.txt) ghi lại môi trường kiểm thử trước đây. Khi chạy nghiên cứu mở rộng, kiểm tra thêm phiên bản Optuna trong [requirements.txt](requirements.txt).
 
-## Chuẩn bị dữ liệu
+## Khởi chạy pipeline
 
-Đặt bản Sparkov được nhóm chấp thuận vào:
+### Dữ liệu đầu vào
 
-```text
-data/raw/fraudTrain.csv
-data/raw/fraudTest.csv
+Bỏ qua mục này nếu chỉ đọc báo cáo hoặc vẽ lại biểu đồ. Với bản clone mới có quyền truy cập Git LFS, tải hai CSV và tính SHA-256.
+
+```bat
+git lfs pull --include="data/raw/*.csv"
+certutil -hashfile data\raw\fraudTrain.csv SHA256
+certutil -hashfile data\raw\fraudTest.csv SHA256
 ```
 
-Pipeline không tự tải hoặc sửa raw data. Trước khi chạy, kiểm tra SHA-256:
+Đối chiếu cả hai mã với [data_manifest.json](docs/data_manifest.json). Nếu không tải được qua LFS, lấy đúng phiên bản từ nơi lưu trữ của nhóm. Dừng khi mã khác hoặc tệp vẫn chỉ là con trỏ LFS.
 
-| File | SHA-256 được xác minh |
-|---|---|
-| `fraudTrain.csv` | `fd7139200dbfcbed0b6742bbe05a4f1abce532c4fef20918228a651647a3e75d` |
-| `fraudTest.csv` | `12d553ab19440c752d2531ee1af44bb64f12cc3d3839f1649f19e81c230545f0` |
+| Tập | Giao dịch | Gian lận | Nguồn |
+|---|---:|---:|---|
+| Train | 1.037.340 | 5.968 | Phần đầu của `fraudTrain.csv` |
+| Validation | 259.335 | 1.538 | Phần cuối của `fraudTrain.csv` |
+| Test đã khóa | 555.719 | 2.145 | Toàn bộ `fraudTest.csv` |
+| **Tổng** | **1.852.394** | **9.651** | **0,521% giao dịch gian lận** |
 
-```powershell
-Get-FileHash data/raw/fraudTrain.csv -Algorithm SHA256
-Get-FileHash data/raw/fraudTest.csv -Algorithm SHA256
-```
+### Tạo dữ liệu và đặc trưng
 
-**Git/LFS:** hai CSV hiện vẫn tracked bằng Git LFS trong snapshot repository. `.gitignore` không untrack file đã commit. Không stage hoặc commit raw data; phương án quản lý raw ngoài Git và lịch sử LFS cần chủ repository/nhóm phê duyệt. Fresh clone có thể cần quyền tải LFS; trạng thái remote GitHub chưa được xác minh trong lần hardening này.
+Chỉ tạo lại dữ liệu trên bản làm việc có thư mục đầu ra trống. Các lệnh này tạo Parquet trong `data/processed/`, `data/splits/` và `data/features/behavioral_v1/`. Kiểm tra cả thư mục kết quả EDA trước khi chạy.
 
-## Data contract và split
-
-- Grain: một dòng mỗi giao dịch; join key: `trans_num`.
-- Canonical time: `trans_date_trans_time`, lưu timezone-naive `timestamp[ns]`.
-- `unix_time` lệch bảy năm lịch và bị loại khỏi normalized/model inputs.
-- `cc_num` dùng cho grouping lịch sử, không đưa trực tiếp vào baseline model.
-- `is_fraud` là target; `source_dataset` là metadata.
-- `configs/data_schema.yaml` là schema chuẩn; text columns dùng Arrow `string`.
-- Split hiện hành: `nearest_row_count`, cutoff `2020-03-06T07:16:43`.
-- Train 1,037,340; validation 259,335; test 555,719.
-- Split hash: `aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8`.
-
-`trans_num` là khóa kết nối mọi feature/prediction; join phải one-to-one. Transform encoder/imputer fit trên train. Behavioral features chỉ dùng cùng-card history có timestamp nhỏ hơn thời gian hiện tại; timestamp ties được xử lý theo batch. Sampling/weighting chỉ tác động train. Threshold chọn trên validation, sau đó khóa trước khi dùng test.
-
-Contract chi tiết: [`docs/DATA_CONTRACT.md`](docs/DATA_CONTRACT.md). Hướng dẫn/hashes và báo cáo hiện có: `docs/SPRINT1_DATA_HANDOFF.md`, `docs/DATA_READINESS_REPORT.md`, `docs/sprint1/Sprint1_Summary.md`.
-
-## Data pipeline
-
-Từ root repo, chọn **một** cách: chạy `--stage all` hoặc chạy các stage riêng. Không chạy lặp stage lên output đã có mà không kiểm tra trước; các bước từ chối ghi đè theo mặc định.
-
-```powershell
+```bat
 python -m src.data.pipeline --stage all
-# Hoặc từng bước:
-# python -m src.data.pipeline --stage audit
-# python -m src.data.pipeline --stage preprocess
-# python -m src.data.pipeline --stage split
-# python -m src.data.pipeline --stage eda
-
-# Mock là stage synthetic riêng, không phải Sparkov data pipeline:
-python -m src.data.pipeline --stage mock
-```
-
-Đầu ra local: `data/processed/transactions.parquet`, `data/splits/{train,validation,test}.parquet`, `data/splits/split_manifest.parquet`, `data/splits/split_metadata.json`; các file này bị ignore và cần tái tạo trên máy mới. Notebook `notebooks/01_data_understanding.ipynb` dùng cùng code EDA.
-
-## Behavioral features
-
-Feature set `behavioral_v1` có 10 trường: `txn_count_1h`, `txn_count_24h`, `txn_count_7d`, `hist_amt_mean`, `hist_amt_std`, `amt_ratio`, `txn_recency`, `is_new_merchant`, `is_new_category`, `hour_deviation`. Source và validator: `src/features/behavioral.py`, `src/features/validate_behavioral.py`.
-
-```powershell
 python -m src.features.behavioral
 python -m src.features.validate_behavioral
+python -m src.models.run_behavioral --check-only
 ```
 
-Builder yêu cầu normalized Parquet và split manifest hiện hành, kiểm hash/count, rồi tạo train/validation/test features tại `data/features/behavioral_v1/`. Parquets và metadata là local artifacts bị ignore. Không dùng `is_fraud` để tính features. Xem feature dictionary và handoff trong `docs/trung/`.
+## Sử dụng
 
-## Baseline, imbalance và evaluation
+### Kiểm tra nhanh
 
-Baseline `baseline_v1` dùng 7 numeric + 2 categorical features; seed 42; LR, RF, LightGBM; imputer/scaler/encoder fit trên train. Metrics validation lịch sử nằm tại `results/baseline/sparkov/metrics.csv`; đó không phải kết quả test.
-
-Runner có sẵn:
-
-```powershell
-python -m src.models.run_baselines
-python -m src.imbalance.run_imbalance
-python -m src.evaluation.run_validation
-```
-
-Các runner ghi vào đường dẫn mặc định trong repo và một số sẽ ghi model/prediction artifacts. Kiểm tra thư mục đích và sao lưu output trước khi chạy lại; không ghi đè kết quả lịch sử. Imbalance Sparkov hiện chỉ có LGBM validation pilot. Threshold config chọn từ validation với target FPR 1%. Validation metrics, threshold JSON và plots ở `results/evaluation/sparkov/validation/`. Chưa chạy final test evaluation.
-
-## Synthetic integration smoke và tests
-
-`data/samples/mock_transactions.csv` và `mock_split_manifest.csv` có 300 dòng sinh tổng hợp (seed 2026), không phải bản sao từ Sparkov và không dùng cho research metrics. Integration smoke test kiểm tra Arrow contract, 1:1 join, behavioral features, custom feature preprocessing, LR train trên train mock, prediction/evaluation/threshold từ validation mock và save/load model. Mock test split không được chấm điểm.
-
-```powershell
-python -m pytest -q tests/test_sprint1_integration_smoke.py
-python -m pytest -q -rs
-python -m compileall -q src app tests
-python -m pip check
-```
-
-On Windows, if pytest reports `PermissionError` under `%LOCALAPPDATA%\Temp\pytest-of-<user>` or `.pytest_cache`, run pytest with a unique writable `--basetemp` inside the ignored processed-data area. Do not change global Windows ACLs. The CLI `smoke-test` command does this automatically; persistent pytest cache writes are routed to the ignored processed-data area. For a full suite in PowerShell:
-
-```powershell
-$pytestBase = Join-Path 'data/processed/.pytest-tmp' ([guid]::NewGuid().ToString('N'))
-New-Item -ItemType Directory -Path $pytestBase | Out-Null
-python -m pytest -q -rs --basetemp $pytestBase
-```
-
-Pytest's persistent cache is configured at the ignored `data/processed/.pytest_cache` path.
-
-## Sprint 2 offline integration CLI
-
-The commands below are local and offline. `status` reports artifact presence without training or rebuilding data; `validate` checks the current split and behavioral artifact hashes/schema, then checks the configured development model/threshold contract. The demo uses only the fixed synthetic validation fixture and does not read labels for scoring.
-
-```powershell
+```bat
 python -m app.cli --help
 python -m app.cli status
-python -m app.cli validate
-python -m app.cli verify-environment
 python -m app.cli smoke-test
-python -m app.cli demo --config configs/demo.yaml
 ```
 
-The development demo prints `DEVELOPMENT MODE - NOT FINAL MODEL`, then writes per-sample output, a batch summary, and a JSON execution log under a unique directory in `results/sprint2/development/`. Outputs are local and ignored. The output uses display sample IDs, not transaction IDs. Scores are model scores and are not calibrated probabilities. Alerting follows the evaluation contract `score >= threshold`.
+`status` liệt kê các tệp đang có và các trường bàn giao còn thiếu. `smoke-test` kiểm tra luồng tích hợp với dữ liệu mô phỏng nhỏ. Muốn xác nhận mô hình khớp cấu hình, chạy bước kiểm tra demo bên dưới.
 
-Final mode never falls back to the baseline. It requires a locked handoff block in `configs/demo.yaml`, compatible model and threshold metadata, the current split hash, a checksum-pinned test-only sample manifest, and explicit group approval of the final test protocol. Until those are supplied, the following command must fail closed with `FINAL E2E NOT VERIFIED`:
+### Demo development
 
-```powershell
+Demo dùng LightGBM baseline với 9 đặc trưng và tối đa 20 giao dịch từ mẫu validation mô phỏng. Đối chiếu [cấu hình demo](configs/demo.yaml) với các tệp nhận từ nhóm hoặc [GitHub Releases](https://github.com/trinhketoan09102006-boop/financial-fraud-detection/releases).
+
+| Thành phần | Đường dẫn mặc định |
+|---|---|
+| Mô hình | `artifacts/models/lgbm.joblib` |
+| Metadata | `data/processed/.sprint1_finalization/baseline/run_metadata.json` |
+| Ngưỡng | `results/evaluation/sparkov/validation/thresholds/lgbm.json` |
+| Mẫu và danh sách giao dịch | `data/samples/mock_transactions.csv`, `data/samples/mock_split_manifest.csv` |
+
+Chỉ nạp tệp `.joblib` từ nguồn tin cậy. Nếu thiếu metadata hoặc SHA-256 khác cấu hình, yêu cầu bộ bàn giao tương ứng. Hai mô hình có cùng AP vẫn có thể khác checksum.
+
+```bat
+python -m app.cli validate --mode development
+python -m app.cli demo --config configs/demo.yaml --mode development
+```
+
+Kết quả nằm trong `results/sprint2/development/`. Điểm số dùng để xếp hạng rủi ro và chưa được hiệu chỉnh thành xác suất gian lận.
+
+### Demo final
+
+Chế độ final chỉ chạy sau khi nhóm phê duyệt giao thức và khóa mô hình, cấu hình, thứ tự đặc trưng, ngưỡng cùng danh sách mẫu test cố định.
+
+Khi đã đủ điều kiện, kiểm tra cấu hình trước khi chạy demo.
+
+```bat
+python -m app.cli validate --mode final
 python -m app.cli demo --config configs/demo.yaml --mode final
 ```
 
-When the final handoff is ready, validate its contracts with `python -m app.cli validate --mode final` before running final demo inference. A final demo only scores the fixed manifest rows; it does not calculate test metrics or choose a model, strategy, or threshold. Do not replace the manifest after it is locked.
+Demo chỉ chấm điểm các mẫu đã khóa và không tự chuyển sang baseline.
 
-If local artifacts are missing, use the status output to identify them. Rebuild processed/split/behavioral data only via the documented pipeline after verifying raw source checksums and confirming output paths; do not retrain baselines for inference. Generated model/data outputs and the clean-environment lock snapshot are not committed. The lock snapshot currently targets Windows/Python 3.13 and its clean install has not been verified because package-index access was blocked in the development environment.
+## Quy ước dữ liệu
 
-## Kết quả và giới hạn
+- **Khóa giao dịch.** Ghép bảng theo `trans_num` với quan hệ một-một. Loại mã định danh và nhãn `is_fraud` khỏi đầu vào mô hình.
+- **Thời gian.** Dùng `trans_date_trans_time` để tạo `timestamp`. Các giao dịch trùng thời điểm được xử lý cùng nhau, tránh để một giao dịch nhìn thấy giao dịch khác cùng thời điểm.
+- **Lịch sử.** Với mỗi thẻ, chỉ dùng giao dịch trước thời điểm đang xét. Cửa sổ độ dài `w` tại thời điểm `t` là `[t-w, t)`.
+- **Tiền xử lý.** Học tham số điền giá trị thiếu, mã hóa và chuẩn hóa trên phần huấn luyện. Chỉ lấy mẫu lại trên phần này.
+- **Đánh giá.** Cảnh báo khi `score >= threshold`. FPR thực tế có thể khác 1% trên dữ liệu mới. Không dùng test để chọn mô hình, đặc trưng, chiến lược lấy mẫu, siêu tham số hoặc ngưỡng.
 
-- Sparkov là dataset mô phỏng; currency và timezone không được nguồn khai báo.
-- Test split được giữ riêng; chưa có kết quả holdout test được xác minh.
-- Không có model A/strategy B được chọn chính thức; E4–E10 và M1–M4 thuộc Sprint 2.
-- Không có model binaries trong Git; model files/predictions sinh trong local ignored folders.
-- Prediction CSV theo từng giao dịch đã có trong `results/imbalance/sparkov/`; rà soát quyền chia sẻ trước khi phát hành.
-- `app/` có offline CLI và development demo; final mode đóng cho đến khi có model/threshold/sample handoff đã khóa.
-- Raw/LFS remote availability, clean-machine package installation và cross-machine artifact rebuild còn cần xác minh.
+| Nhóm đặc trưng hành vi | Biến bổ sung |
+|---|---|
+| Tần suất | `txn_count_1h`, `txn_count_24h`, `txn_count_7d` |
+| Số tiền | `hist_amt_mean`, `hist_amt_std`, `amt_ratio` |
+| Thời gian | `txn_recency`, `hour_deviation` |
+| Tính mới | `is_new_merchant`, `is_new_category` |
 
-Không commit raw, processed/split/behavioral Parquet, model binaries, virtual environments, hoặc dữ liệu/predictions theo dòng nếu chưa được chính sách nhóm cho phép. Sprint 2 chỉ bắt đầu so sánh sau khi thống nhất data hash, feature schema, model/strategy protocol và cách khóa threshold trên validation.
+Bảng trên nhóm biến theo ý nghĩa. Khi chấm điểm, dùng đúng thứ tự đặc trưng của mô hình đã lưu.
 
-## Sprint 2 review: setup, tests, and artifacts
+## Kiểm thử
 
-`requirements-lock-py313-windows.txt` is tracked and targets Windows with Python 3.13. It is a platform-specific snapshot, not a cross-platform lock. A clean installation has not been verified in this environment because package-index access previously failed with `WinError 10013`; run the commands below in a new environment and record the actual result before claiming a clean-install pass. The active Python environment is not changed by this procedure.
+Trong môi trường đầy đủ, chạy các kiểm thử không yêu cầu bộ dữ liệu Sparkov cục bộ.
 
-```powershell
-py -3.13 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-lock-py313-windows.txt
-python -m pip check
-python -m app.cli verify-environment
-```
-
-### Tests and required artifacts
-
-The default unit and synthetic-fixture tests do not need Sparkov CSVs, processed/split/behavioral Parquet, or fitted model files. Sparkov artifact checks carry the registered `integration` marker. The integration tests skip only when required files are absent; if files exist but fail a schema, count, hash, or ID assertion, the test fails.
-
-```powershell
-# Unit, synthetic E2E, and all tests that do not require local Sparkov artifacts
+```bat
 python -m pytest -q -rs -m "not integration"
-
-# Sparkov data-contract checks; requires raw/audit/processed/split/behavioral files
-python -m pytest -q -rs -m integration
-
-# Complete collection and run, including conditional artifact tests
-python -m pytest -q -rs
 ```
 
-Use the pytest temporary-folder workaround above when running a full suite on Windows. `pytest.ini` sets the persistent cache under the ignored `data/processed/.pytest_cache/`. For a clean source checkout, run the unit command from that checkout and then run the integration command on a machine where the required artifacts are present.
+Để kiểm tra riêng phần nghiên cứu LightGBM và biểu đồ, chạy hai lệnh sau.
 
-### Restoring local artifacts
+```bat
+python -m pytest -q tests/test_lightgbm_optimization.py tests/test_development_holdout.py
+python -m unittest discover -s tests -p "test_lightgbm_figures.py" -v
+```
 
-Raw CSVs are not downloaded automatically. Obtain them only through the data source or group-approved storage, then verify both SHA-256 values against `docs/data_manifest.json` before running `python -m src.data.pipeline --stage all`. The behavioral outputs can then be reproduced with `python -m src.features.behavioral`; validate them with `python -m src.features.validate_behavioral` and `python -m app.cli validate`. These commands may create large ignored Parquet files; inspect destinations and existing artifacts before running. Model binaries and final handoff metadata must come from the model/evaluation owners or their approved artifact channel. Unit tests and the synthetic final E2E fixture must never rely on those ignored local files.
+Kiểm thử tích hợp dữ liệu yêu cầu đủ CSV, báo cáo kiểm tra, Parquet và đặc trưng.
 
-### Final handoff contract
+```bat
+python -m pytest -q -rs -m integration
+```
 
-The production `final` block remains `pending` until owners provide real, locked artifacts and group approval. It binds `experiment_id`, model ID, feature set/order, strategy, seed, split hash, model/config/threshold checksums, lock states, a validation-selected threshold, a fixed test-only manifest checksum, and explicit test-protocol approval. The evaluator's canonical threshold provenance field is `selected_on: validation`; it is compared with the handoff's `threshold_source: validation`. The scoring rule remains `score >= threshold`. A finite non-negative threshold above all scores is valid and produces no alerts, consistent with `src/evaluation/threshold.py`; do not change a locked threshold to manufacture alerts.
+Ghi lại lý do các bài kiểm thử bị bỏ qua.
 
-### Branch and remote freshness
+## Quy trình đóng góp
 
-Work is being reviewed on the local `toan` branch. At the 2026-12-05 review-fix start, local `HEAD` was `8ebf4de8aefd8c2dda1e1678f2d34b5aefeeefeb`. A fetch from `origin` failed because GitHub port 443 was unreachable from the current environment, so cached remote refs do not establish current GitHub state. Run `git fetch origin` and compare the branch before any later push or merge; do not infer that local changes are already published.
+1. Tạo nhánh từ `origin/main` mới nhất và giới hạn thay đổi theo nhiệm vụ.
+2. Dùng mã lần chạy mới cho thí nghiệm được phê duyệt. Giữ nguyên kết quả và tệp khóa đã công bố.
+3. Chạy kiểm thử liên quan, kiểm tra `git diff --cached --check` và danh sách tệp đã chọn. Không đưa thêm CSV gốc, Parquet, mô hình hoặc dự đoán từng giao dịch vào commit.
+4. Mở pull request kèm mục tiêu, lệnh kiểm tra, phiên bản môi trường, kết quả và giới hạn tái lập. Nhờ ít nhất một thành viên duyệt trước khi hợp nhất vào `main`.
 
-For a teammate reproduction, record the Python and dependency versions, commit SHA, commands, test counts, skip reasons, and whether artifacts came from the approved channel. Clean checkout tests, clean environment installation, local artifact integration, and another-machine verification are separate results. Other-machine verification remains `NOT_VERIFIED` until a teammate runs it.
+| Thành viên | Phụ trách | Thư mục chính |
+|---|---|---|
+| Toàn | Dữ liệu, tích hợp hệ thống và demo | `src/data/`, `app/` |
+| Trung | Đặc trưng hành vi và phân tích dữ liệu | `src/features/`, `docs/trung/` |
+| Tú | Mô hình học máy và nghiên cứu LightGBM | `src/models/` |
+| Tùng | Xử lý mất cân bằng lớp | `src/imbalance/` |
+| Khoa | Giao thức đánh giá, bootstrap và phân tích lỗi | `src/evaluation/` |
+
+## Tài liệu
+
+| Mục đích | Tài liệu |
+|---|---|
+| Chuẩn bị dữ liệu | [Quy ước dữ liệu](docs/DATA_CONTRACT.md) · [Bàn giao dữ liệu Sprint 1](docs/SPRINT1_DATA_HANDOFF.md) |
+| Hiểu hành vi khách hàng | [Phân tích đặc trưng hành vi](docs/trung/final_research/TRUNG_FINAL_RESEARCH_REPORT.md) |
+| So sánh thuật toán | [Mô hình cơ sở E1–E3](docs/SPRINT1_ML_BASELINE.md) · [Mô hình hành vi E4–E6](docs/SPRINT2_ML_BEHAVIORAL.md) |
+| So sánh chiến lược | [Xử lý mất cân bằng E7–E10](docs/SPRINT2_IMBALANCE.md) |
+| Kiểm chứng kết quả | [Kết quả M1–M4](results/evaluation/sparkov/ablation/test/ablation_test.csv) · [So sánh theo câu hỏi nghiên cứu](results/evaluation/sparkov/ablation/test/rq_comparisons.csv) |
+| Tái lập nghiên cứu | [Báo cáo tối ưu LightGBM](docs/lightgbm_optimization_report.md) · [Cấu hình nghiên cứu đã khóa](results/lightgbm/sparkov/study_locks/lightgbm_extended_v1.json) |
+
+## Tái lập nghiên cứu LightGBM
+
+### Vẽ lại sáu biểu đồ từ kết quả có sẵn
+
+Chạy từ thư mục gốc với môi trường tối giản. Bước này chỉ đọc kết quả đã lưu, không huấn luyện lại mô hình.
+
+```bat
+python -m src.models.plot_lightgbm_study --check-only
+python -m unittest discover -s tests -p "test_lightgbm_figures.py" -v
+python -m src.models.plot_lightgbm_study
+```
+
+Lệnh đầu xác minh 4 CSV và in `FA5 tuning AP = 0.887638987`. Lệnh cuối tạo sáu biểu đồ trong `results/lightgbm/sparkov/figures/lightgbm_extended_v1_reproduced/`.
+
+Nếu thư mục đã có kết quả, giữ lại bản cũ và dùng bản làm việc riêng. Đối chiếu với [danh sách biểu đồ v3](results/lightgbm/sparkov/figures/lightgbm_extended_v1_v3/figure_manifest.json).
+
+### Kiểm tra bộ mô hình đã khóa
+
+Nghiên cứu gồm 6 cấu hình đặc trưng, 21 cấu hình phân tích độ nhạy kể cả tham chiếu, 20 lượt Optuna và 5 cấu hình cửa sổ thời gian. Bảng holdout chỉ đưa vào mô hình Optuna đã chọn cùng tham chiếu cho phần tối ưu. Một số cấu hình dùng chung mô hình, nên có 34 dòng đánh giá cho 30 mô hình riêng biệt.
+
+Khi đã có đủ tệp mô hình, dự đoán và cấu hình gốc, dùng lệnh sau để kiểm tra tính toàn vẹn mà không tạo dự đoán mới.
+
+```bat
+python -m src.models.run_development_holdout --study-id lightgbm_extended_v1 --lock-sha256 315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d --check-only
+```
+
+SHA-256 phụ thuộc vào từng byte. Chuyển đổi xuống dòng giữa LF và CRLF có thể làm thay đổi mã kiểm tra. Khi có sai khác, đối chiếu với bản gốc trước khi tiếp tục và giữ nguyên tệp khóa.
+
+## Hướng nâng cấp
+
+- Hoàn tất bộ bàn giao demo final và kiểm tra trên máy mới từ một bản clone sạch.
+- Bổ sung hướng dẫn khôi phục mô hình, dự đoán và phiên bản môi trường cho từng thí nghiệm.
+- Đánh giá độ ổn định theo nhiều giai đoạn thời gian và chi phí xử lý cảnh báo nhầm theo một giao thức mới được phê duyệt.
+
+Sparkov là dữ liệu mô phỏng. Cần kiểm chứng trên dữ liệu thực trước khi suy rộng kết quả sang hoạt động ngân hàng.
