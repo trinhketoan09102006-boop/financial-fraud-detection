@@ -60,6 +60,11 @@ def sha256_file(path):
     return digest.hexdigest()
 
 
+def sha256_text(path):
+    """Hash a text file with LF endings, so Windows and git checkouts give the same value."""
+    return hashlib.sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
 def git_commit():
     try:
         return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True,
@@ -206,7 +211,7 @@ def stage_validate(dataset, config, force_relock=False, allow_ap_mismatch=False)
         print(f"  {name}: val AP={row['pr_auc']:.6f}  t={row['threshold']:.6f}  "
               f"R={row['recall']:.4f}  FPR={row['fpr']:.4f}", flush=True)
 
-    pd.DataFrame(rows).to_csv(p["validation"] / "ablation_validation.csv", index=False)
+    pd.DataFrame(rows).to_csv(p["validation"] / "ablation_validation.csv", index=False, lineterminator="\n")
 
     lock = {
         "locked_utc": now_utc(),
@@ -280,7 +285,7 @@ def stage_test(dataset, config):
               f"R={row['recall']:.3f}  F1={row['f1']:.3f}  FPR={row['fpr']:.4f}", flush=True)
 
     table = pd.DataFrame(rows)
-    table.to_csv(p["test"] / "ablation_test.csv", index=False)
+    table.to_csv(p["test"] / "ablation_test.csv", index=False, lineterminator="\n")
 
     y_test = data["behavioral_v1"]["splits"]["test"]["y"].to_numpy()
     # Baseline and behavioral test frames must be the same rows in the same order.
@@ -300,7 +305,7 @@ def stage_test(dataset, config):
         for metric, r in res.items():
             comp_rows.append({"rq": rq, "baseline": a, "compared": b, "metric": metric, **r,
                               "significant_95": not (r["ci_low"] <= 0 <= r["ci_high"])})
-    pd.DataFrame(comp_rows).to_csv(p["test"] / "rq_comparisons.csv", index=False)
+    pd.DataFrame(comp_rows).to_csv(p["test"] / "rq_comparisons.csv", index=False, lineterminator="\n")
 
     plot_pr_curves(curves, p["test"] / "pr_curves_test.png",
                    title="Precision–Recall trên test (chấm = ngưỡng khóa từ validation)")
@@ -319,7 +324,8 @@ def stage_test(dataset, config):
 
     lock["test_evaluated"] = True
     lock["test_evaluated_utc"] = now_utc()
-    lock["test_results_sha256"] = sha256_file(p["test"] / "ablation_test.csv")
+    lock["test_results_sha256"] = sha256_text(p["test"] / "ablation_test.csv")
+    lock["test_results_hash_mode"] = "sha256 of LF-normalized text"
     p["lock"].write_text(json.dumps(lock, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"TEST EVALUATION COMPLETED -> {p['test']}", flush=True)
     return table

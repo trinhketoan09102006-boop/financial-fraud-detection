@@ -108,3 +108,29 @@ def test_bootstrap_same_model_is_zero_and_better_model_wins():
 ])
 def test_one_hot_names_map_back(name, expected):
     assert _original_feature(name, ["merchant", "category"]) == expected
+
+
+def test_operational_metrics_on_mock(isolated, monkeypatch):
+    from src.evaluation import operational
+
+    config = load_evaluation_config()
+    run_ablation.stage_validate("mock", config)
+    run_ablation.stage_test("mock", config)
+    topk, thr = operational.run_operational("mock", base=isolated["base"])
+
+    assert set(thr["config"]) == {"M1", "M2", "M3", "M4"}
+    assert set(thr["split"]) == {"validation", "test"}
+    assert (topk["precision_at_k"].between(0, 1)).all() and (topk["recall_at_k"].between(0, 1)).all()
+    # Recall@K can only grow with K.
+    for (_, _), g in topk.groupby(["config", "split"]):
+        assert g.sort_values("k")["recall_at_k"].is_monotonic_increasing
+    assert (isolated["base"] / "operational" / "precision_at_k_test.png").is_file()
+
+
+def test_top_k_by_hand():
+    from src.evaluation.operational import top_k_metrics
+
+    y = np.array([1, 0, 1, 0, 0])
+    s = np.array([0.9, 0.8, 0.7, 0.2, 0.1])
+    assert top_k_metrics(y, s, 2) == {"k": 2, "tp_at_k": 1, "precision_at_k": 0.5, "recall_at_k": 0.5}
+    assert top_k_metrics(y, s, 3)["recall_at_k"] == 1.0
