@@ -1,0 +1,107 @@
+{
+  "base_main_sha": "1020d80f8e2152fc3c455c08f0177d90e9a4120c",
+  "current_source_sha": "1020d80f8e2152fc3c455c08f0177d90e9a4120c",
+  "source_identity": "working tree source hashes below; uncommitted",
+  "working_tree_status": "dirty",
+  "da01_commit": "c6be9cb0c80a361ebd0b17c1009252c05ff7e535",
+  "source_sha256": {
+    "src/features/feature_ablation_analysis.py": "2344c144ae20ea5da329cec5b9a88a23ffb462632521a2dfb58cde27afd8a6f5",
+    "src/features/fa01_reporting.py": "2b8cbdcf39276f2a428a35b8fac971121ea7180721e7d0d4fbdbd15fc61208de"
+  },
+  "input_sha256": {
+    "configs/models/lightgbm_optimization.yaml": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/feature_ablation.csv": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/run_metadata.json": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda",
+    "results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/holdout_results.csv": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+    "results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/run_metadata.json": "7d925d47187fb8431ccd3c2787e79eae2267c120275d9cbba3086e6566cfa71c",
+    "results/lightgbm/sparkov/study_locks/lightgbm_extended_v1.json": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d"
+  },
+  "input_provenance": {
+    "configs/models/lightgbm_optimization.yaml": {
+      "expected_sha256": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+      "observed_sha256": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+      "crlf_sha256": "46bb3606ddf1078396f5f031ad25ce339d8ec632a3ab6ded1afdd1a7d6545b3e",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/feature_ablation.csv": {
+      "expected_sha256": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+      "observed_sha256": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+      "crlf_sha256": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/feature_ablation/fa_tuning_v1/run_metadata.json": {
+      "expected_sha256": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda",
+      "observed_sha256": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda",
+      "crlf_sha256": "96b84dfca7e95795b87be664ce25be51633ff0ace6154d6971e76cc63bca6eda",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/holdout_results.csv": {
+      "expected_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+      "observed_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+      "crlf_sha256": "37acf3e8889e3d9488cf0b87c421b5ce3e6dd7cc3fd028cf291de226a97511fb",
+      "status": "EXACT_MATCH"
+    },
+    "results/lightgbm/sparkov/development_holdout/lightgbm_extended_v1/run_metadata.json": {
+      "expected_sha256": null,
+      "observed_sha256": "7d925d47187fb8431ccd3c2787e79eae2267c120275d9cbba3086e6566cfa71c",
+      "crlf_sha256": "7d925d47187fb8431ccd3c2787e79eae2267c120275d9cbba3086e6566cfa71c",
+      "status": "NOT_VERIFIED"
+    },
+    "results/lightgbm/sparkov/study_locks/lightgbm_extended_v1.json": {
+      "expected_sha256": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d",
+      "observed_sha256": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d",
+      "crlf_sha256": "315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d",
+      "status": "EXACT_MATCH"
+    }
+  },
+  "da01_descriptive_git_blob_sha256": "44e0d2882f57a53fbad5509d70bd84a6645f8be03cfdc61dbb33e48ad5662cf4",
+  "da01_checksum_policy": "exact raw bytes or LF to CRLF equivalent; original bytes retained",
+  "output_sha256": {
+    "figures/ap_comparison_across_splits.png": "eae538becb2450c8174e8ef7bf93343d3ff441ef22966eab93a35dbd401fad92",
+    "figures/ap_comparison_holdout.png": "543ba82dfca19b97f64270fd2fe9d39ada672bfbd33e77e4b5958c5e463eb554",
+    "figures/ap_comparison_tuning.png": "044db216874eb3395ce15a0735a86b5ab2c8d6f09687e42224089db203d76dba",
+    "figures/ap_delta_vs_baseline.png": "0c17f0fc651cbc2ec7abd29e95115a5236a9139c4a87281ba8be135cd2bacb3b",
+    "figures/feature_group_ranking.png": "18f0dc8f6ebbcd50e8d7d7b937048465c44da9f5c5dcc3a952036ee49982830b",
+    "figures/generalization_gap.png": "63b82492d474e28613bf013c064c02d2353808f6ea024317c7db536424756759",
+    "figures/precision_recall_comparison.png": "00c967a7cb1f9540f0365f23044d1ae273a120cfa2c8e1e917ed3b58c7f108a2",
+    "figures/recall_fpr_comparison.png": "0a7abbe78dc3e6a10ead6178b5536252aaea289c0705b41bec1eb7cce11e15ec",
+    "tables/da01_ablation_relationship.csv": "9cb58ae17861fb6bdf0d6058a8bb84dac996305e28023a444a68445c5959e8b7",
+    "tables/delta_vs_baseline.csv": "3ead037b41c4e6b328c0c10fe373df8f040766c89b04e20b75f00ded7b3e1711",
+    "tables/development_holdout_metrics.csv": "190982364961b9bd346478834375ea761708b29aea8a6a0289204a3a98b13775",
+    "tables/experiment_protocol_audit.csv": "439b64882f09cb8edfd96083391692f14e316b28116587b7730a9d603818357d",
+    "tables/feature_group_definitions.csv": "98fc768e33adb77281f4006da0744e8fe4f11424b571c37ce495d2d5ee9e73cc",
+    "tables/feature_group_ranking.csv": "22d86b2bc74af92b413431b1990702568b6a400debbd74bd13bce6dbbb32ea8e",
+    "tables/generalization_gap.csv": "32d893cd4021b15438a2121945113bd481a31d7cc72defed796f1be7325bd5f1",
+    "tables/key_findings.csv": "9cb58ae17861fb6bdf0d6058a8bb84dac996305e28023a444a68445c5959e8b7",
+    "tables/metric_comparison.csv": "32d893cd4021b15438a2121945113bd481a31d7cc72defed796f1be7325bd5f1",
+    "tables/tuning_metrics.csv": "cb1b503ca086e77dab07c845b7e22f09c37a7aeacaec308d31447e5218caaea2"
+  },
+  "report_sha256": "e65881f52d5e59807215b663cc12ebc12aad2d72e0eef46572cd1d833ca88ea8",
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "development_split_hash": "231fa081d3e64218044c5993b8469cdb329e7905ffed6878f9435b9ac155b4d6",
+  "experiment_ids": [
+    "FA0",
+    "FA1",
+    "FA2",
+    "FA3",
+    "FA4",
+    "FA5"
+  ],
+  "protocol_verification": "PASS: metadata and aggregate consistency; binary NOT_VERIFIED",
+  "metric_definitions": {
+    "AP": "sklearn average_precision_score",
+    "gap": "holdout AP minus tuning AP",
+    "delta_pp": "100*(AP-FA0 AP)"
+  },
+  "python": "3.14.4",
+  "pandas": "3.1.1",
+  "numpy": "2.5.5",
+  "matplotlib": "3.11.2",
+  "pyarrow": "26.0.1",
+  "pyyaml": "6.0.4",
+  "artifact_binary_verification": "NOT_VERIFIED",
+  "test_label_access": "not read",
+  "model_retraining": "not performed",
+  "generated_utc": "2026-12-20T13:27:37.664094+00:00",
+  "reproduction_command": "python -m src.features.feature_ablation_analysis --output-dir results/features/fa01_reproduction --report-path docs/trung/final_research/FA01_REPRODUCTION.md"
+}
