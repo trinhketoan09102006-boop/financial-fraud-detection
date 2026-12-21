@@ -2,8 +2,6 @@
 
 Báo cáo này trình bày cấu trúc mất cân bằng nhãn của bộ dữ liệu Sparkov sau khi chia theo thời gian, tác động của sự dịch chuyển tỷ lệ gian lận giữa các tập, chứng minh nghịch lý Accuracy (Accuracy Paradox) và phân tích độ nhạy của các chỉ số đánh giá. Toàn bộ số liệu được đọc trực tiếp từ các tệp nguồn trong kho mã nguồn và đối chiếu chéo với nhãn `is_fraud` trong các tệp Parquet đã khóa.
 
-- **Nhánh / commit phân tích:** `tung/IM` (`1020d80f8e2152fc3c455c08f0177d90e9a4120c`)
-- **Split hash:** `aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8`
 - **Tệp nguồn chính:** `results/eda/class_distribution.csv`, `results/eda/split_summary.csv`, `data/splits/split_metadata.json`, `data/splits/{train,validation,test}.parquet` (chỉ kiểm tra số dòng và nhãn `is_fraud`), `configs/evaluation.yaml`, `docs/data_audit.md`, `docs/split_report.md`, `docs/DATA_CONTRACT.md`
 - **Kết quả xuất ra bởi script:** `results/imbalance/analysis/class_distribution_summary.csv`, `results/imbalance/analysis/metric_sensitivity_illustration.csv`, `results/imbalance/analysis/01_split_class_distribution_and_rate.png`, `results/imbalance/analysis/02_accuracy_vs_recall_and_precision_trap.png`
 
@@ -89,8 +87,8 @@ Bảng dưới quy đổi trên **100,000 giao dịch** ở mức `Recall = 95%`
 ### Lý do chọn AP (PR-AUC) làm chỉ số chính thay vì Accuracy và ROC-AUC
 
 - **Accuracy** bị thống trị bởi lớp âm (`99.4%–99.6%`) nên không đo được khả năng bắt gian lận.
-- **ROC-AUC** dùng `FPR = FP / (FP + TN)` trên trục hoành. Khi `TN` rất lớn (hơn 257 nghìn ở Validation, hơn 553 nghìn ở Test), hàng nghìn báo động giả chỉ làm `FPR` dịch chuyển vài phần nghìn, khiến ROC-AUC luôn sát ngưỡng `1.0` (trong thực nghiệm của dự án, M1–M4 đều có ROC-AUC `0.992–0.997` dù Precision chỉ `0.28–0.36` và AP chênh lệch đáng kể `0.821–0.856`).
-- **AP (Average Precision / PR-AUC)** tập trung trực tiếp vào cặp chỉ số Precision–Recall của lớp dương `1`, phản ánh rõ chi phí báo động giả trên mỗi giao dịch gian lận bắt được. Nguyên lý này phù hợp với tài liệu **[7]** Saito & Rehmsmeier (2015), *"The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary Classifiers on Imbalanced Datasets"*, DOI: `https://doi.org/10.1371/journal.pone.0118432` `[CẦN ĐỐI CHIẾU TOÀN VĂN PDF cho các thí nghiệm mô phỏng cụ thể và kết quả định lượng trong bài gốc]`.
+- **ROC-AUC** dùng `FPR = FP / (FP + TN)` trên trục hoành. Khi `TN` rất lớn (hơn 257 nghìn ở Validation, hơn 553 nghìn ở Test), hàng nghìn báo động giả chỉ làm `FPR` dịch chuyển vài phần nghìn, khiến ROC-AUC luôn sát ngưỡng `1.0` (trong thực nghiệm của dự án, `M1–M4` đều có ROC-AUC `0.995361–0.997436` trên Validation và `0.992034–0.995809` trên Test, dù Precision chỉ `0.28–0.36` và AP chênh lệch đáng kể `0.821–0.856` trên Test).
+- **AP (Average Precision / PR-AUC)** tập trung trực tiếp vào cặp chỉ số Precision–Recall của lớp dương `1`, phản ánh rõ chi phí báo động giả trên mỗi giao dịch gian lận bắt được. Nguyên lý này phù hợp với tài liệu **[7]** Saito & Rehmsmeier (2015), *"The Precision-Recall Plot Is More Informative than the ROC Plot When Evaluating Binary Classifiers on Imbalanced Datasets"*, DOI: `https://doi.org/10.1371/journal.pone.0118432`. Các thí nghiệm mô phỏng cụ thể và kết quả định lượng trong bài gốc hiện.
 
 ---
 
