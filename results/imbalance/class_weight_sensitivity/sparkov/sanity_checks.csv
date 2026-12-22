@@ -1,0 +1,3 @@
+experiment_id,reference_label,reference_file,current_val_ap,reference_val_ap,abs_diff_ap,ap_warn_tolerance,rows_match,split_hash_match,status
+CW0,E6_M2,results/behavioral/sparkov/metrics.csv,0.8950904427038952,0.8950904427038952,0.0,1e-05,True,True,PASS
+CW4,E9,results/imbalance/sparkov/behavioral_v1/metrics.csv,0.8785080647021521,0.8785080647021521,0.0,1e-05,True,True,PASS

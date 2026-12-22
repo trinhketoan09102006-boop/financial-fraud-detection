@@ -1,0 +1,5 @@
+cold_start,feature,sample_count,valid_count,missing_count,new_count,novelty_rate
+True,is_new_merchant,964,964,0,964,1.0
+True,is_new_category,964,964,0,964,1.0
+False,is_new_merchant,1036376,1036376,0,441381,0.42588886658895997
+False,is_new_category,1036376,1036376,0,12029,0.011606791357576788

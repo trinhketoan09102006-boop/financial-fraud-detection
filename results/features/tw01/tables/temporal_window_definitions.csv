@@ -1,0 +1,6 @@
+experiment_id,features,feature_count,run_source,model_sha256_declared
+TW0,"amt, hour, day_of_week, month, is_weekend, age_at_transaction, merchant_distance_km, merchant, category",9,reused_FA0,aee7f4cb8981af1c012f4c02498a634939e4401167d0719c91c5ce0da145a5be
+TW1,"amt, hour, day_of_week, month, is_weekend, age_at_transaction, merchant_distance_km, txn_count_1h, merchant, category",10,trained,840ed785f615d65eae5493479e6adcfe2cf3d5177038ea3a4a90ec94b57747d8
+TW2,"amt, hour, day_of_week, month, is_weekend, age_at_transaction, merchant_distance_km, txn_count_24h, merchant, category",10,trained,379b827cfd8553f9329e4edde267333f57808889027bffe6e5a36f3a1218049b
+TW3,"amt, hour, day_of_week, month, is_weekend, age_at_transaction, merchant_distance_km, txn_count_7d, merchant, category",10,trained,7d14290f7f7016244b7ad4d45ee1d1e334e55a1e25eec20821348ebc9eab1ada
+TW4,"amt, hour, day_of_week, month, is_weekend, age_at_transaction, merchant_distance_km, txn_count_1h, txn_count_24h, txn_count_7d, merchant, category",12,reused_FA1,7f698bd031922edf91436c2f79e071718ea444d5a805f8366f48edd2657b79f3

@@ -1,0 +1,7 @@
+feature,group,total,fraud,non_fraud,fraud_rate,lift,small_sample
+is_new_merchant,Familiar,594995,2549,592446,0.00428406961403037,0.7446442314708888,False
+is_new_merchant,New,442345,3419,438926,0.007729261097107461,1.3434771626128441,False
+is_new_merchant,Missing,0,0,0,,,True
+is_new_category,Familiar,1024347,5598,1018749,0.005464944984463272,0.949900474226396,False
+is_new_category,New,12993,370,12623,0.02847687216193335,4.949765175680285,False
+is_new_category,Missing,0,0,0,,,True

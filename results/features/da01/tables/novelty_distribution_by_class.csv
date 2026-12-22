@@ -1,0 +1,13 @@
+feature,label,value,count,class_total,rate_within_class
+is_new_merchant,0,0,592446,1031372,0.5744251346749766
+is_new_merchant,0,1,438926,1031372,0.42557486532502337
+is_new_merchant,0,Missing,0,1031372,0.0
+is_new_merchant,1,0,2549,5968,0.4271112600536193
+is_new_merchant,1,1,3419,5968,0.5728887399463807
+is_new_merchant,1,Missing,0,5968,0.0
+is_new_category,0,0,1018749,1031372,0.9877609630666724
+is_new_category,0,1,12623,1031372,0.012239036933327644
+is_new_category,0,Missing,0,1031372,0.0
+is_new_category,1,0,5598,5968,0.9380026809651475
+is_new_category,1,1,370,5968,0.06199731903485255
+is_new_category,1,Missing,0,5968,0.0

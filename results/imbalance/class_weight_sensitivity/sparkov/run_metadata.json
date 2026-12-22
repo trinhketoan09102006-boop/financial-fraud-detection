@@ -1,0 +1,38 @@
+{
+  "status": "completed",
+  "task": "IM-03",
+  "dataset": "sparkov",
+  "feature_set": "behavioral_v1",
+  "model_id": "lgbm",
+  "seed": 42,
+  "split_hash": "aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8",
+  "commit_hash": "f8c88aaaf0c2402292c740d8496617fdeeb51302",
+  "git_status": "?? configs/imbalance/class_weight_sensitivity.yaml\n?? src/imbalance/run_class_weight_sensitivity.py\n?? tests/test_class_weight_sensitivity.py",
+  "config_path": "C:\\Users\\Hi\\OneDrive - vnu.edu.vn\\financial-fraud-detection\\configs\\imbalance\\class_weight_sensitivity.yaml",
+  "config_sha256": "03911fb810be9580381b0b95bf54183274d39dfbde8d9fec3b11cfb751c9f9bc",
+  "model_config_path": "configs/models/behavioral.yaml",
+  "model_config_sha256": "27a8e632174a1575223d6e1c72739a5138bbfbc1e626ec8383206d13325ef1f2",
+  "evaluation_config_path": "configs/evaluation.yaml",
+  "evaluation_config_sha256": "84ebd1271a565d7264432e9aa4b68f2f500ccc63dd3b54a575e6a72ab2a4bf0a",
+  "train_rows": 1037340,
+  "validation_rows": 259335,
+  "train_fraud": 5968,
+  "validation_fraud": 1538,
+  "test_touched": false,
+  "save_predictions": false,
+  "output_sha256": {
+    "class_weight_sensitivity.csv": "9ad3e890ec78cedf77e790644395cfff08d7618ec96aaca80817aaf6274b020f",
+    "class_weight_operating_points.csv": "09af36ea600bcff4ce28774ff8ad5b44e1fd403277deffafc8d3bc56f30fc2fe",
+    "class_weight_feature_importance.csv": "6f8e6330bc277fda929932448035d5f303b9b5f4d48859f7702890b74e3972ee",
+    "class_weight_feature_group_summary.csv": "63e2452a0c78d61e8142a436f67196f5181bcd3b94b7b8352de9b87a5397b416",
+    "sanity_checks.csv": "959d322f1e74c716d601eec8a17eee1c3cdaacb2f0a3f22d8ead327e78f8dde0"
+  },
+  "versions": {
+    "python": "3.13.7",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1",
+    "scikit-learn": "1.9.1",
+    "lightgbm": "4.7.0"
+  }
+}
