@@ -9,6 +9,11 @@ Uses the prediction files written by run_ablation (no retraining, no new selecti
 
     python -m src.evaluation.operational              # sparkov, needs data/splits
     python -m src.evaluation.operational --dataset mock
+
+Every input is checked before any metric is computed (K01): one prediction per
+transaction, predictions cover exactly the labelled split, scores finite and in
+[0, 1], the prediction file belongs to the requested split, and the split itself
+is the one recorded in lock.json. Any violation raises ``InputValidationError``.
 """
 
 import argparse
@@ -22,6 +27,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from src.data.split import stable_split_hash  # noqa: E402
+
 from .plots import SERIES_COLORS, TEXT, TEXT_MUTED, _style  # noqa: E402
 
 
@@ -29,6 +36,95 @@ ROOT = Path(__file__).resolve().parents[2]
 CONFIGS = ["M1", "M2", "M3", "M4"]
 FIXED_K = [100, 500, 1000, 2000, 5000]
 BUDGETS = [0.001, 0.005, 0.01]
+
+
+class InputValidationError(ValueError):
+    """Inputs to the operational metrics are inconsistent; nothing is computed."""
+
+
+def _preview(values, n=5):
+    values = list(values)
+    more = f" (+{len(values) - n} more)" if len(values) > n else ""
+    return ", ".join(map(str, values[:n])) + more
+
+
+def check_arrays(y, scores):
+    """Validate label and score arrays used by every metric in this module."""
+    y = np.asarray(y)
+    scores = np.asarray(scores, dtype=float)
+    if y.ndim != 1 or scores.ndim != 1 or len(y) != len(scores):
+        raise InputValidationError(f"y and scores must be 1-D and equally long ({y.shape} vs {scores.shape})")
+    if len(y) == 0:
+        raise InputValidationError("no transactions to evaluate")
+    if not np.isin(y, [0, 1]).all():
+        raise InputValidationError("labels must be 0 or 1")
+    if not np.isfinite(scores).all():
+        raise InputValidationError(f"{int((~np.isfinite(scores)).sum())} scores are NaN or infinite")
+    if (scores < 0).any() or (scores > 1).any():
+        raise InputValidationError(
+            f"{int(((scores < 0) | (scores > 1)).sum())} scores outside [0, 1] "
+            f"(min {scores.min():.6g}, max {scores.max():.6g})")
+    return y.astype(int), scores
+
+
+def check_labels(labels, split):
+    """The labelled split: unique, non-empty IDs, binary labels, valid timestamps."""
+    if labels.empty:
+        raise InputValidationError(f"{split}: no labelled transactions")
+    ids = labels["trans_num"]
+    if ids.isna().any() or (ids.astype(str).str.strip() == "").any():
+        raise InputValidationError(f"{split}: labels contain empty trans_num")
+    dup = ids[ids.duplicated()].unique()
+    if len(dup):
+        raise InputValidationError(f"{split}: {len(dup)} duplicated trans_num in labels: {_preview(dup)}")
+    if not labels["is_fraud"].isin([0, 1]).all():
+        raise InputValidationError(f"{split}: is_fraud must be 0 or 1")
+    if labels["timestamp"].isna().any():
+        raise InputValidationError(f"{split}: labels contain missing timestamps")
+
+
+def check_predictions(pred, labels, split, source="predictions"):
+    """One finite score in [0, 1] per labelled transaction of ``split``, nothing more, nothing less."""
+    missing_cols = {"trans_num", "score"} - set(pred.columns)
+    if missing_cols:
+        raise InputValidationError(f"{source}: missing columns {sorted(missing_cols)}")
+    if "split" in pred.columns:
+        wrong = sorted(set(pred["split"].astype(str)) - {split})
+        if wrong:
+            raise InputValidationError(f"{source}: split column says {wrong}, expected only '{split}'")
+    ids = pred["trans_num"]
+    if ids.isna().any() or (ids.astype(str).str.strip() == "").any():
+        raise InputValidationError(f"{source}: empty trans_num")
+    dup = ids[ids.duplicated()].unique()
+    if len(dup):
+        raise InputValidationError(f"{source}: {len(dup)} duplicated trans_num: {_preview(dup)}")
+    pred_ids, label_ids = set(ids.astype(str)), set(labels["trans_num"].astype(str))
+    absent = label_ids - pred_ids
+    if absent:
+        raise InputValidationError(
+            f"{source}: {len(absent)} of {len(label_ids)} {split} transactions have no prediction: {_preview(sorted(absent))}")
+    extra = pred_ids - label_ids
+    if extra:
+        raise InputValidationError(
+            f"{source}: {len(extra)} predictions are not in the {split} split (wrong split?): {_preview(sorted(extra))}")
+    check_arrays(np.zeros(len(pred), dtype=int), pd.to_numeric(pred["score"], errors="coerce").to_numpy())
+
+
+def check_split_hash(dataset, lock, data_dir=None):
+    """The split on disk must be the split the thresholds were locked on."""
+    if dataset == "mock":
+        d = Path(data_dir or ROOT / "data" / "samples")
+        manifest = pd.read_csv(d / "mock_split_manifest.csv", dtype={"trans_num": str, "split": str})
+    else:
+        path = ROOT / "data" / "splits" / "split_manifest.parquet"
+        if not path.is_file():
+            raise FileNotFoundError(f"Missing {path}")
+        manifest = pd.read_parquet(path, columns=["trans_num", "split"])
+    found = stable_split_hash(manifest)
+    if found != lock.get("split_hash"):
+        raise InputValidationError(
+            f"split hash {found[:12]}… differs from lock.json {str(lock.get('split_hash'))[:12]}…: "
+            "these labels are not the split the thresholds were locked on")
 
 
 def load_labels(dataset, split, data_dir=None):
@@ -44,13 +140,17 @@ def load_labels(dataset, split, data_dir=None):
             raise FileNotFoundError(f"Missing {path}")
         df = pd.read_parquet(path, columns=["trans_num", "is_fraud", "timestamp"])
     df = df[["trans_num", "is_fraud", "timestamp"]].copy()
-    df["trans_num"] = df["trans_num"].astype(str)
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    df["trans_num"] = df["trans_num"].astype("string")
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
+    check_labels(df, split)
     return df
 
 
 def top_k_metrics(y, scores, k):
     """Precision@K and Recall@K; ties at the cut are broken by original row order."""
+    y, scores = check_arrays(y, scores)
+    if int(k) < 1:
+        raise InputValidationError(f"K must be at least 1, got {k}")
     k = int(min(k, len(y)))
     order = np.argsort(-scores, kind="mergesort")[:k]
     tp = int(y[order].sum())
@@ -60,6 +160,12 @@ def top_k_metrics(y, scores, k):
 
 
 def at_threshold(y, scores, timestamps, threshold):
+    y, scores = check_arrays(y, scores)
+    timestamps = pd.Series(pd.to_datetime(timestamps)).reset_index(drop=True)
+    if len(timestamps) != len(y) or timestamps.isna().any():
+        raise InputValidationError("timestamps must be present for every transaction")
+    if not np.isfinite(threshold) or not 0 <= threshold <= 1:
+        raise InputValidationError(f"threshold must be in [0, 1], got {threshold}")
     alert = scores >= threshold
     days = max((timestamps.max() - timestamps.min()).total_seconds() / 86400, 1e-9)
     tp = int(np.sum(alert & (y == 1)))
@@ -99,6 +205,9 @@ def plot_precision_at_k(curves, out_path, n_fraud, split):
 def run_operational(dataset="sparkov", base=None, data_dir=None, splits=("validation", "test")):
     base = Path(base or ROOT / "results" / "evaluation" / dataset / "ablation")
     lock = json.loads((base / "lock.json").read_text(encoding="utf-8"))
+    if lock.get("dataset") not in (None, dataset):
+        raise InputValidationError(f"lock.json is for dataset '{lock.get('dataset')}', not '{dataset}'")
+    check_split_hash(dataset, lock, data_dir)
     out_dir = base / "operational"
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -110,14 +219,14 @@ def run_operational(dataset="sparkov", base=None, data_dir=None, splits=("valida
             pred_path = base / "predictions" / f"{name}_{split}.csv"
             if not pred_path.is_file():
                 raise FileNotFoundError(f"Missing {pred_path}; run run_ablation first.")
-            pred = pd.read_csv(pred_path, dtype={"trans_num": str})
+            pred = pd.read_csv(pred_path, dtype={"trans_num": "string", "split": "string"})
+            check_predictions(pred, labels.reset_index(), split, source=pred_path.name)
             lab = labels.reindex(pred["trans_num"])
-            if lab["is_fraud"].isna().any():
-                raise ValueError(f"{pred_path}: predictions without labels")
             y = lab["is_fraud"].astype(int).to_numpy()
-            s = pred["score"].to_numpy()
+            s = pred["score"].astype(float).to_numpy()
 
-            ks = sorted(set(FIXED_K + [int(y.sum())] + [int(round(b * len(y))) for b in BUDGETS]))
+            # A budget smaller than one alert (tiny splits) has no K to report.
+            ks = sorted(k for k in set(FIXED_K + [int(y.sum())] + [int(round(b * len(y))) for b in BUDGETS]) if k >= 1)
             for k in ks:
                 row = {"config": name, "split": split, "n": len(y), "n_fraud": int(y.sum())}
                 budget = [b for b in BUDGETS if int(round(b * len(y))) == k]

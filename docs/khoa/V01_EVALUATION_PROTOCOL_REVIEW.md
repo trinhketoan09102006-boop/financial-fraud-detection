@@ -18,14 +18,16 @@ python -m src.evaluation.audit --with-data  # thêm D01–D03, cần data/splits
 
 ## 2. Kết quả tổng quan
 
-| Trạng thái | Số kiểm tra |
-|---|---:|
-| PASS | 18 |
-| WARN | 4 |
-| INFO | 1 |
-| **FAIL** | **0** |
+| Trạng thái | C01–C24 (file đã commit) | D01–D03 (dữ liệu thật, `--with-data`) | Tổng |
+|---|---:|---:|---:|
+| PASS | 18 | 2 | 20 |
+| WARN | 5 | 0 | 5 |
+| INFO | 1 | 1 | 2 |
+| **FAIL** | **0** | **0** | **0** |
 
-**Kết luận:** giao thức đánh giá được thực hiện đúng như plan. Không phát hiện rò rỉ nhãn hay dùng test để chọn mô hình, và các file kết quả nhất quán với nhau. Bốn cảnh báo đều không làm thay đổi kết quả, nhưng cần nhóm quyết định cách xử lý (mục 9).
+Năm cảnh báo là C04, C09, C14, C21 và C24 (phát hiện F3, F4, F1, F2 và F8 ở mục 9). Hai mục INFO là C17 và D03. Số liệu khớp `results/evaluation/sparkov/audit/v01_checks.csv`.
+
+**Kết luận:** giao thức đánh giá được thực hiện đúng như plan. Không phát hiện rò rỉ nhãn hay dùng test để chọn mô hình, và các file kết quả nhất quán với nhau. Năm cảnh báo đều không làm thay đổi kết quả, nhưng cần nhóm quyết định cách xử lý (mục 9).
 
 ## 3. Giao thức E1–E10 và M1–M4
 
@@ -85,20 +87,20 @@ Kiểm tra C15 tính lại Precision/Recall/F1/FPR từ TP/FP/TN/FN ở mọi b�
 
 | Nguồn rủi ro | Kết luận | Bằng chứng |
 |---|---|---|
-| Chia theo thời gian | Không rò rỉ | train < validation < test, không chồng lấn (kiểm khi load; D02 khi có data) |
+| Chia theo thời gian | Không rò rỉ | train < validation < test, không chồng lấn (D02 PASS trên dữ liệu thật) |
 | Fit imputer/scaler/encoder | Chỉ trên train | `prep.fit_transform(X_train)`; validation và test chỉ `transform` |
 | Resample / class weight | Chỉ trên train | C10: trước resample đúng 1.037.340 dòng train, tỷ lệ sau resample 0,1 |
 | Feature hành vi | Chỉ dùng quá khứ, không dùng nhãn | `behavioral.py` sắp theo thẻ/thời gian, cập nhật trạng thái **sau** khi tính feature; giao dịch cùng thời điểm xử lý theo lô; không đọc `is_fraud` |
 | Lịch sử thẻ xuyên split | Hợp lệ | Feature validation/test dùng giao dịch quá khứ của thẻ (kể cả từ train). Đây là thông tin có sẵn lúc giao dịch xảy ra, không phải nhãn |
 | Cột định danh | Đã loại | `trans_num`, `cc_num`, `dob`, `unix_time`, tên, địa chỉ bị loại trong `base_features.yaml` |
 | Chọn A/B/ngưỡng bằng test | Không | Mục 4 |
-| **Feature gần định danh thẻ** | **Cần kiểm thêm (F6)** | `age_at_transaction` là số thực tính tới từng giây, nên gần như duy nhất cho mỗi thẻ ở một thời điểm |
+| **Feature gần định danh thẻ** | Không đáng kể (F6 đã đóng) | `age_at_transaction` là số thực tính tới từng giây, nên gần như duy nhất cho mỗi thẻ. D03: chỉ 4/218 thẻ có fraud ở test (1,8%) từng có fraud trước đó, nên mô hình không thể đạt kết quả nhờ nhớ thẻ |
 
 ## 8. Độ nhất quán giữa các file kết quả
 
 - **AP (C06, C07):** 15 cặp so chéo đều khớp với sai số ≤ 1e-9. Gồm: S1 `validation_metrics.csv` với E1–E3, ba chiến lược pilot của Tùng, pilot oversampling với E10, M1–M4 train lại với E3/E6/E10/E8, và AP tham chiếu trong config.
 - **So sánh RQ (C18):** 20 dòng `rq_comparisons.csv` có chênh lệch quan sát bằng đúng hiệu số trong `ablation_test.csv`, và nằm trong khoảng tin cậy của chính nó.
-- **Prediction đã commit (C20):** mỗi file có đủ 259.335 `trans_num` duy nhất. Khi chạy `--with-data`, D01 tính lại AP từ các file này để đối chiếu với `metrics.csv`.
+- **Prediction đã commit (C20, D01):** mỗi file có đủ 259.335 `trans_num` duy nhất, và AP tính lại từ 9 file này trên dữ liệu thật khớp `metrics.csv` (D01 PASS).
 
 ## 9. Phát hiện và đề xuất
 
@@ -111,7 +113,7 @@ Kiểm tra C15 tính lại Precision/Recall/F1/FPR từ TP/FP/TN/FN ở mọi b�
 | F5 | INFO | `validation_metrics.csv` (S1) lấy cột `train_seconds`, `commit_hash` từ lần Khoa chạy lại baseline, khác với `metrics.csv` của Tú. AP trùng khớp | Không cần sửa; ghi chú để người đọc không nhầm | Khoa |
 | F7 | INFO | IM-03 (class weight CW0–CW4, Tùng) chấm thẳng trên validation thay vì phần tuning như giao thức lồng. Không chọn lại gì, chỉ mô tả. Bảng `im04_locked_test_reference.csv` của Tùng khớp đúng `ablation_test.csv` và `rq_comparisons.csv` (AP, recall, ngưỡng, TP/FP, CI bootstrap) | Ghi rõ trong báo cáo là kết quả mô tả trên validation, không dùng để đổi B | Tùng |
 | F8 | WARN | C24: 5 lần chạy (IM-03 và 4 nghiên cứu LightGBM) có `git_status` không rỗng, tức code chạy chưa được commit. `commit_hash` trong metadata vì vậy không trỏ đúng code đã tạo ra kết quả | Không cần chạy lại; ghi chú trong báo cáo. Từ nay theo quy tắc 6: commit code trước, chạy sau | Tú, Tùng |
-| F6 | OPEN | `age_at_transaction` (số thực) có thể giúp mô hình "nhận ra thẻ". Đây không phải rò rỉ nhãn, nhưng có thể làm kết quả cao hơn thực tế nếu nhiều thẻ có fraud ở test cũng từng có fraud ở train | Chạy `python -m src.evaluation.audit --with-data` để xem D03 (tỷ lệ thẻ fraud ở test đã từng fraud trước đó). Nếu tỷ lệ cao, làm thêm một thực nghiệm khám phá: làm tròn tuổi theo năm hoặc bỏ cột tuổi | Khoa + Toàn |
+| F6 | ĐÃ ĐÓNG | Lo ngại `age_at_transaction` (số thực) giúp mô hình "nhận ra thẻ". Kiểm tra D03 trên dữ liệu thật: chỉ **4/218 thẻ (1,8%)** có fraud ở test từng có fraud ở train/validation | Rủi ro "nhớ thẻ" không đáng kể với split này; không cần thực nghiệm bỏ cột tuổi | Khoa |
 
 ## 10. Giao thức cho thực nghiệm bổ sung (đề xuất để nhóm thống nhất)
 
