@@ -315,6 +315,9 @@ def main(argv: list[str] | None = None) -> int:
             result = run_demo(config, args.mode)
             print(result["summary"]["mode_label"])
             print("Fraud scores are model scores, not calibrated probabilities.")
+            print("Transaction details (configured model features):")
+            print(result["transaction_details"].to_string(index=False))
+            print("Model scores and decisions:")
             print(result["predictions"].to_string(index=False))
             print(json.dumps(result["summary"], indent=2))
             return 0

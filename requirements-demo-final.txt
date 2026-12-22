@@ -1,0 +1,15 @@
+# Python 3.13 Windows demo environment for the M4/E8 Final artifact.
+# These model-library versions match the accepted M4/E8 handoff environment.
+altair==6.0.0
+imbalanced-learn==0.14.2
+joblib==1.6.0
+lightgbm==4.7.0
+matplotlib==3.10.7
+numpy==2.5.5
+pandas==3.1.2
+pyarrow==26.0.1
+PyYAML==6.0.3
+pytest==9.2.0
+scikit-learn==1.9.1
+scipy==1.18.1
+streamlit==1.68.0

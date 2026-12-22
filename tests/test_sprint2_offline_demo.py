@@ -92,10 +92,40 @@ def test_development_demo_writes_scores_summary_and_non_identifying_log(tmp_path
     assert set(predictions.alert_status) <= {"FRAUD ALERT", "NO ALERT"}
     assert set(predictions.alert_status) == {"FRAUD ALERT", "NO ALERT"}
     assert "trans_num" not in predictions.columns
+    details = result["transaction_details"]
+    assert details["sample_id"].tolist() == predictions["sample_id"].tolist()
+    assert "amt" in details.columns
+    assert "trans_num" not in details.columns
     log = json.loads((result["run_dir"] / "execution.log.json").read_text("utf-8"))
     assert log["execution_status"] == "PASS"
     assert log["input_count"] == log["output_count"] == 2
     assert "mock-a" not in json.dumps(log)
+
+
+def test_development_demo_preserves_validated_scenario_labels(tmp_path):
+    root, config = _development_fixture(tmp_path)
+    manifest_path = root / config["development"]["sample_manifest_path"]
+    pd.DataFrame({
+        "trans_num": ["mock-a", "mock-b", "mock-c"],
+        "split": ["validation", "validation", "test"],
+        "scenario": ["normal", "suspicious", "near_threshold"],
+    }).to_csv(manifest_path, index=False)
+
+    result = run_demo(config, root=root)
+
+    assert result["predictions"]["scenario"].tolist() == ["normal", "suspicious"]
+    assert result["transaction_details"]["scenario"].tolist() == ["normal", "suspicious"]
+
+
+def test_development_demo_rejects_unknown_scenario_label(tmp_path):
+    root, config = _development_fixture(tmp_path)
+    manifest_path = root / config["development"]["sample_manifest_path"]
+    manifest = pd.read_csv(manifest_path)
+    manifest["scenario"] = ["normal", "unverified", "near_threshold"]
+    manifest.to_csv(manifest_path, index=False)
+
+    with pytest.raises(DemoError, match="invalid development scenario"):
+        run_demo(config, root=root)
 
 
 def test_threshold_uses_inclusive_boundary_and_rejects_invalid_values():
@@ -276,6 +306,23 @@ def test_synthetic_final_e2e_scores_only_fixed_manifest_in_order(tmp_path):
     assert summary["input_count"] == summary["output_count"] == 2
     assert log["threshold_source"] == "validation"
     assert "test-high" not in json.dumps(log) and "test-low" not in json.dumps(log)
+
+
+def test_final_parquet_input_deduplicates_amt_request_and_scores_fixed_manifest(tmp_path):
+    config, split_hash = _final_fixture(tmp_path)
+    input_csv = tmp_path / config["final"]["input_path"]
+    input_parquet = input_csv.with_suffix(".parquet")
+    pd.read_csv(input_csv).to_parquet(input_parquet, index=False)
+    config["final"]["input_path"] = input_parquet.relative_to(tmp_path).as_posix()
+
+    validated = validate_final(config, root=tmp_path, expected_split_hash=split_hash)
+    assert validated["sample"].trans_num.tolist() == ["test-high", "test-low"]
+    assert validated["sample"].columns.tolist() == ["trans_num", "amt"]
+
+    result = run_demo(config, mode="final", root=tmp_path, expected_split_hash=split_hash)
+    assert result["summary"]["execution_status"] == "PASS"
+    assert result["summary"]["input_count"] == result["summary"]["output_count"] == 2
+    assert result["predictions"].predicted_label.tolist() == [1, 0]
 
 
 @pytest.mark.parametrize("field", [
