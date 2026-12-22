@@ -13,3 +13,5 @@ jupyter
 ipykernel
 pyyaml
 optuna==5.1.0
+streamlit
+altair

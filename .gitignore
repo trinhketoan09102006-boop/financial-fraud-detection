@@ -222,6 +222,10 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Keep model-specific local demo environments out of Git.
+.venv-e3/
+.venv-final/
+
 # ========================================
 # Financial Fraud Detection Project
 # ========================================
@@ -273,6 +277,14 @@ kaggle.json
 .*.sprint2.lock
 # Generated Sprint 2 handoff archive
 Tu_Sprint2_E4_E6_Handoff.zip
+
+# Protocol v1 manifest contains test transaction IDs; share through controlled artifact storage.
+/data/samples/final_demo_protocol_v1_manifest.csv
+
+# Local Playwright evidence may show transaction-level sample values and can be stale.
+/docs/sprint2/e2e_screenshots/
+/docs/sprint2/*_initial.png
+/docs/sprint2/e2e_*.json
 
 # Sprint 2 ablation: large prediction exports and mock/dry-run outputs
 /results/evaluation/*/ablation/predictions/

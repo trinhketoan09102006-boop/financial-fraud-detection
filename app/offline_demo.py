@@ -70,20 +70,21 @@ def load_config(config_path: str | Path, root: Path = ROOT) -> dict:
 def _read_table(path: Path, columns: list[str], root: Path = ROOT) -> pd.DataFrame:
     if not path.is_file():
         raise DemoError(f"Required input is missing: {path.relative_to(root)}")
+    requested_columns = list(dict.fromkeys(columns))
     suffix = path.suffix.lower()
     try:
         if suffix == ".parquet":
-            frame = pd.read_parquet(path, columns=columns)
+            frame = pd.read_parquet(path, columns=requested_columns)
         elif suffix == ".csv":
-            dtype = {column: "string" for column in columns if column != "amt"}
-            frame = pd.read_csv(path, usecols=columns, dtype=dtype)
+            dtype = {column: "string" for column in requested_columns if column != "amt"}
+            frame = pd.read_csv(path, usecols=requested_columns, dtype=dtype)
         else:
             raise DemoError(f"Unsupported input format: {suffix}; use CSV or Parquet.")
     except DemoError:
         raise
     except Exception as exc:
         raise DemoError(f"Could not read input table {path.name}: {exc}") from exc
-    missing = sorted(set(columns) - set(frame.columns))
+    missing = sorted(set(requested_columns) - set(frame.columns))
     if missing:
         raise DemoError(f"Input is missing required columns: {missing}")
     return frame
@@ -231,17 +232,21 @@ def validate_development(config: dict, root: Path = ROOT) -> dict:
     if manifest.trans_num.isna().any() or manifest.trans_num.duplicated().any():
         raise DemoError("Sample manifest contains missing or duplicate transaction IDs.")
     split = bundle.get("sample_split")
-    selected_ids = manifest.loc[manifest.split.eq(split), "trans_num"]
-    if selected_ids.empty:
+    selected_rows = manifest.loc[manifest.split.eq(split)].copy()
+    if selected_rows.empty:
         raise DemoError(f"Sample manifest has no rows for split {split!r}.")
     limit = bundle.get("sample_limit")
     if isinstance(limit, bool) or not isinstance(limit, int) or limit <= 0:
         raise DemoError("sample_limit must be a positive integer.")
-    selected_ids = selected_ids.iloc[:limit]
+    selected_rows = selected_rows.iloc[:limit]
+    if "scenario" in selected_rows:
+        allowed_scenarios = {"normal", "suspicious", "near_threshold"}
+        if selected_rows["scenario"].isna().any() or not set(selected_rows["scenario"]) <= allowed_scenarios:
+            raise DemoError("Sample manifest has an invalid development scenario.")
     frame = _read_table(input_path, ["trans_num", "amt", *columns], root)
     if frame.trans_num.isna().any() or frame.trans_num.duplicated().any():
         raise DemoError("Input table contains missing or duplicate transaction IDs.")
-    sample = pd.DataFrame({"trans_num": selected_ids}).merge(
+    sample = selected_rows.merge(
         frame, on="trans_num", how="left", validate="one_to_one", indicator=True
     )
     if not sample._merge.eq("both").all():
@@ -458,6 +463,15 @@ def run_demo(
         "alert_status": np.where(alerts, "FRAUD ALERT", "NO ALERT"),
         "split_context": prepared["split_context"],
     })
+    if "scenario" in sample:
+        predictions.insert(1, "scenario", sample["scenario"].to_numpy())
+    transaction_details = pd.DataFrame({"sample_id": sample_ids})
+    if "scenario" in sample:
+        transaction_details["scenario"] = sample["scenario"].to_numpy()
+    transaction_details = pd.concat(
+        [transaction_details, sample[prepared["feature_order"]].reset_index(drop=True)],
+        axis=1,
+    )
     predictions_path = run_dir / "predictions.csv"
     predictions.to_csv(predictions_path, index=False, float_format="%.12g")
     summary = {
@@ -528,7 +542,12 @@ def run_demo(
         "error": None,
     }
     (run_dir / "execution.log.json").write_text(json.dumps(execution_log, indent=2), encoding="utf-8")
-    return {"summary": summary, "predictions": predictions, "run_dir": run_dir}
+    return {
+        "summary": summary,
+        "predictions": predictions,
+        "transaction_details": transaction_details,
+        "run_dir": run_dir,
+    }
 
 
 def _git_head(root: Path) -> str | None:

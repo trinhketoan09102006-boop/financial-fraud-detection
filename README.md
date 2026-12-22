@@ -1,81 +1,10 @@
-# Financial Fraud Detection
+# Khai phá hành vi khách hàng và phát hiện giao dịch tài chính gian lận bằng thuật toán LightGBM trên dữ liệu mất cân bằng
 
-**Financial Fraud Detection** nghiên cứu bài toán phân lớp giao dịch thẻ tín dụng trên dữ liệu mất cân bằng. Trong 1.852.394 giao dịch mô phỏng của Sparkov, chỉ 0,52% được gắn nhãn gian lận. Nhóm khai phá lịch sử giao dịch theo thẻ để kiểm tra hai yếu tố ảnh hưởng đến khả năng phát hiện gian lận — đặc trưng hành vi và cách xử lý mất cân bằng lớp.
+> **Status verified 2026-12-22:** DP-01 and the data contract PASS. Development E3 and Final M4/E8 are verified. The group approved Final Demo Protocol v1.0; `configs/demo.yaml` locks M4/E8, 19 behavioral features, validation threshold `0.22420933871803603`, and a 200-transaction manifest. The Final CLI demo processed 200/200. This is a fixed-manifest demo, not a holdout metrics report.
 
-> **Kết quả chính.** Khi bổ sung 10 đặc trưng hành vi, LightGBM phát hiện thêm **30 giao dịch gian lận** và giảm **295 cảnh báo nhầm** trên [tập test đã khóa](results/evaluation/sparkov/ablation/test/ablation_test.csv). Hai cấu hình M1 và M2 cùng giữ nguyên phân bố lớp khi huấn luyện và dùng ngưỡng riêng đã chọn trên validation.
->
-> [Xem kết quả](#kết-quả-hiện-có) · [Vẽ lại biểu đồ từ CSV](#tái-lập-nghiên-cứu-lightgbm) · [Chạy demo ngoại tuyến](#sử-dụng)
+Dự án nghiên cứu khai phá hành vi khách hàng và phát hiện giao dịch tài chính gian lận trên bộ Sparkov Credit Card Transactions Fraud Detection bằng LightGBM trên dữ liệu mất cân bằng. Xử lý mất cân bằng là phương pháp bổ trợ. Dataset Sparkov là dữ liệu mô phỏng, không đại diện trực tiếp cho giao dịch ngân hàng thực.
 
----
-
-## Mục lục
-
-- [Kiến trúc](#kiến-trúc)
-- [Trạng thái dự án](#trạng-thái-dự-án)
-- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
-- [Cài đặt](#cài-đặt)
-- [Khởi chạy pipeline](#khởi-chạy-pipeline)
-- [Sử dụng](#sử-dụng)
-- [Quy ước dữ liệu](#quy-ước-dữ-liệu)
-- [Kiểm thử](#kiểm-thử)
-- [Quy trình đóng góp](#quy-trình-đóng-góp)
-- [Tài liệu](#tài-liệu)
-- [Tái lập nghiên cứu LightGBM](#tái-lập-nghiên-cứu-lightgbm)
-- [Hướng nâng cấp](#hướng-nâng-cấp)
-
----
-
-## Kiến trúc
-
-```mermaid
-flowchart LR
-    subgraph Sources
-        A[fraudTrain.csv]
-        B[fraudTest.csv]
-    end
-
-    A & B --> C[Data Processing<br/>Audit & Temporal Split]
-    C --> D[(Processed Data)]
-    D -->|train| EDA[Exploratory<br/>Data Analysis]
-    D --> E[Feature Engineering<br/>Behavioral Analysis]
-    E --> F[(Feature Sets<br/>9 / 19 features)]
-
-    F -->|train| G[Machine Learning<br/>LR · RF · LightGBM]
-    G --> H[Imbalanced Learning]
-    H --> I[Model Selection<br/>Threshold Lock]
-    F -->|validation| I
-    I --> J[Model Evaluation<br/>M1–M4]
-    F -->|locked test| J
-
-    F -->|train| K[LightGBM Research<br/>Fit & Tuning]
-    K --> L[Feature Ablation<br/>Temporal Window]
-    K --> M[Parameter Sensitivity<br/>Optuna]
-    L & M --> N[Development Holdout]
-    F -->|validation| N
-
-    J & N & EDA --> R[(Results & Reports)]
-
-    G -->|baseline| O[(Model Artifacts)]
-    O --> P[Offline Demo]
-    I -. approved handoff .-> P
-    P --> Q[(Fraud Alerts)]
-```
-
-Hệ thống được xây dựng theo hướng **Advanced Data Classification**, kết hợp khai phá hành vi khách hàng và học máy để phát hiện giao dịch tài chính gian lận trên dữ liệu mất cân bằng.
-
-| Thành phần | Chức năng |
-|---|---|
-| Data Processing | Kiểm tra, chuẩn hóa và chia dữ liệu theo thời gian |
-| Feature Engineering | Xây dựng đặc trưng từ thông tin giao dịch và lịch sử hành vi khách hàng |
-| Machine Learning | Huấn luyện và so sánh Logistic Regression, Random Forest và LightGBM |
-| Imbalanced Learning | Đánh giá các chiến lược xử lý mất cân bằng lớp |
-| Model Evaluation | Đánh giá mô hình, lựa chọn ngưỡng và phân tích lỗi |
-| LightGBM Research | Phân tích đóng góp đặc trưng, cửa sổ thời gian và tối ưu siêu tham số |
-| Offline Demo | Chấm điểm rủi ro và cảnh báo giao dịch nghi ngờ gian lận |
-
-Thực nghiệm chính sử dụng validation để lựa chọn cấu hình và ngưỡng trước khi đánh giá trên tập test đã khóa. Nghiên cứu LightGBM mở rộng chia tập train thành fit và tuning, sử dụng validation gốc làm development holdout.
-
-Chế độ demo chính thức yêu cầu mô hình, ngưỡng và danh sách mẫu được nhóm phê duyệt trước khi tích hợp.
+Sprint 1 integrates data engineering, behavioral feature engineering, LR/RF/LightGBM baselines, imbalance adapters and evaluation. Sprint 2 includes the CLI and Streamlit dashboard. Development uses baseline E3; Final Mode uses M4/E8 and scores only the 200 transactions in approved Protocol v1.0.
 
 ## Trạng thái dự án
 
@@ -246,31 +175,47 @@ python -m app.cli status
 python -m app.cli smoke-test
 ```
 
-`status` liệt kê các tệp đang có và các trường bàn giao còn thiếu. `smoke-test` kiểm tra luồng tích hợp với dữ liệu mô phỏng nhỏ. Muốn xác nhận mô hình khớp cấu hình, chạy bước kiểm tra demo bên dưới.
+### Trạng thái CLI đã kiểm tra tại máy này
 
-### Demo development
+`python -m app.cli status` currently finds the data/feature/evaluation artifacts, Development E3 handoff and Final M4/E8 handoff; `development_demo_configured: true`, `final_demo_ready: true`.
 
-Demo dùng LightGBM baseline với 9 đặc trưng và tối đa 20 giao dịch từ mẫu validation mô phỏng. Đối chiếu [cấu hình demo](configs/demo.yaml) với các tệp nhận từ nhóm hoặc [GitHub Releases](https://github.com/trinhketoan09102006-boop/financial-fraud-detection/releases).
+`python -m app.cli validate` PASS với split hash `aabb7d14153b48bc353dc84d25b624cce1b74f321edb74edfc6138ba08faf5b8`, 10 behavioral features và model/threshold contract PASS. Các test DP-02 liên quan Streamlit/CLI/offline demo được ghi trong `docs/sprint2/DP02_HANDOFF_READINESS.md`.
 
-| Thành phần | Đường dẫn mặc định |
-|---|---|
-| Mô hình | `artifacts/models/lgbm.joblib` |
-| Metadata | `data/processed/.sprint1_finalization/baseline/run_metadata.json` |
-| Ngưỡng | `results/evaluation/sparkov/validation/thresholds/lgbm.json` |
-| Mẫu và danh sách giao dịch | `data/samples/mock_transactions.csv`, `data/samples/mock_split_manifest.csv` |
+Development CLI demo in `DEVELOPMENT MODE - NOT FINAL MODEL`, ghi prediction CSV, summary và execution log dưới `results/sprint2/development/`. Console hiển thị model features theo config cùng score/threshold/decision. Output CSV dùng display sample ID thay vì transaction ID. Score là model score, chưa được calibration thành xác suất. Alerting theo contract `score >= threshold`.
 
-Chỉ nạp tệp `.joblib` từ nguồn tin cậy. Nếu thiếu metadata hoặc SHA-256 khác cấu hình, yêu cầu bộ bàn giao tương ứng. Hai mô hình có cùng AP vẫn có thể khác checksum.
+## Streamlit offline dashboard
 
-```bat
-python -m app.cli validate --mode development
-python -m app.cli demo --config configs/demo.yaml --mode development
+Use a dedicated environment for each model. E3 was serialized with scikit-learn 1.8.0; M4/E8 was serialized with scikit-learn 1.9.1. Do not install both model environments into one venv. The pinned demo requirement files record the versions used for the accepted runtimes; clean installation on another machine has not yet been verified.
+
+```powershell
+# Development E3
+py -3.13 -m venv .venv-e3
+.\.venv-e3\Scripts\python.exe -m pip install -r requirements-demo-e3.txt
+.\.venv-e3\Scripts\python.exe -m pip check
+.\.venv-e3\Scripts\python.exe -m streamlit run app/streamlit_app.py
+
+# Final M4/E8 (separate environment)
+py -3.13 -m venv .venv-final
+.\.venv-final\Scripts\python.exe -m pip install -r requirements-demo-final.txt
+.\.venv-final\Scripts\python.exe -m pip check
+.\.venv-final\Scripts\python.exe -m streamlit run app/streamlit_app.py
 ```
 
-Kết quả nằm trong `results/sprint2/development/`. Điểm số dùng để xếp hạng rủi ro và chưa được hiệu chỉnh thành xác suất gian lận.
+Both model environments need the external artifacts described in [DP02_ARTIFACT_HANDOFF.md](docs/sprint2/DP02_ARTIFACT_HANDOFF.md) before their corresponding demo can run. `requirements.txt` remains the broad research environment; it is not the model-compatible demo lock.
 
-### Demo final
+The navy sidebar opens Overview, Transaction Analysis, Batch Detection, Demo Scenarios and Model Information. Overview can show one source at a time: fixed development samples, synthetic scenarios, or the latest batch in this session. Its alert rate is not called a fraud rate.
 
-Chế độ final chỉ chạy sau khi nhóm phê duyệt giao thức và khóa mô hình, cấu hình, thứ tự đặc trưng, ngưỡng cùng danh sách mẫu test cố định.
+Transaction Analysis supports selecting an existing sample or manually entering a synthetic development transaction. Manual fields are built from the configured feature order and use the fitted model pipeline. Batch Detection provides a CSV template and a safe synthetic example; validate the preview before running detection. CSVs must contain `trans_num` followed by configured feature columns in exact model order, with unique IDs and complete finite model inputs. Target and sensitive fields are rejected. Behavioral models require valid precomputed past-only behavioral features; the UI does not generate them. Uploads are held in a temporary ignored folder and removed after scoring, including error paths. Prediction downloads omit transaction IDs and feature values.
+
+Demo Scenarios displays three actual model outputs: normal, suspicious and near threshold. Near threshold is descriptive only and does not change the binary alert decision. Model Information is a model card with feature groups and expandable checksums/provenance. Final Mode is enabled only for the approved, checksum-pinned 200-row manifest. Final mode rejects uploads and synthetic scenarios and never falls back to the baseline.
+
+The `Final` selector is available under the approved v1.0 protocol. It uses M4/E8 (`behavioral_v1`, oversampling, seed 42) with the validation-selected threshold `0.22420933871803603`; it accepts only the locked fixed test manifest. Development scenarios continue to use synthetic mock validation rows:
+
+```powershell
+python -m app.cli demo --config configs/demo_scenarios.yaml
+```
+
+Final mode never falls back to the baseline. The current configuration has the approved M4/E8 handoff, current split hash, checksum-pinned 200-row test manifest and explicit Protocol v1.0 approval. The validated command is:
 
 Khi đã đủ điều kiện, kiểm tra cấu hình trước khi chạy demo.
 
@@ -279,7 +224,7 @@ python -m app.cli validate --mode final
 python -m app.cli demo --config configs/demo.yaml --mode final
 ```
 
-Demo chỉ chấm điểm các mẫu đã khóa và không tự chuyển sang baseline.
+Final contracts were validated with `python -m app.cli validate --mode final`; the approved final demo was run with the command below. It scores only the fixed manifest rows and does not calculate test metrics or choose a model, strategy, or threshold. Do not replace the manifest or change the threshold.
 
 ## Quy ước dữ liệu
 
@@ -289,12 +234,13 @@ Demo chỉ chấm điểm các mẫu đã khóa và không tự chuyển sang ba
 - **Tiền xử lý.** Học tham số điền giá trị thiếu, mã hóa và chuẩn hóa trên phần huấn luyện. Chỉ lấy mẫu lại trên phần này.
 - **Đánh giá.** Cảnh báo khi `score >= threshold`. FPR thực tế có thể khác 1% trên dữ liệu mới. Không dùng test để chọn mô hình, đặc trưng, chiến lược lấy mẫu, siêu tham số hoặc ngưỡng.
 
-| Nhóm đặc trưng hành vi | Biến bổ sung |
-|---|---|
-| Tần suất | `txn_count_1h`, `txn_count_24h`, `txn_count_7d` |
-| Số tiền | `hist_amt_mean`, `hist_amt_std`, `amt_ratio` |
-| Thời gian | `txn_recency`, `hour_deviation` |
-| Tính mới | `is_new_merchant`, `is_new_category` |
+- Sparkov là dataset mô phỏng; currency và timezone không được nguồn khai báo.
+- Test split được giữ riêng; chưa có kết quả holdout test được xác minh.
+- Development E3 and the group-approved Final M4/E8 handoff are kept separate; final inference uses only the Protocol v1.0 fixed manifest and does not report holdout metrics.
+- Không có model binaries trong Git; model files/predictions sinh trong local ignored folders.
+- Prediction CSV theo từng giao dịch đã có trong `results/imbalance/sparkov/`; rà soát quyền chia sẻ trước khi phát hành.
+- `app/` has the offline CLI and dashboard for Development E3 and Final M4/E8; Final Mode accepts only the locked 200-transaction manifest under Protocol v1.0.
+- Raw/LFS remote availability, clean-machine package installation và cross-machine artifact rebuild còn cần xác minh.
 
 Bảng trên nhóm biến theo ý nghĩa. Khi chấm điểm, dùng đúng thứ tự đặc trưng của mô hình đã lưu.
 
@@ -365,7 +311,9 @@ Nếu thư mục đã có kết quả, giữ lại bản cũ và dùng bản là
 
 ### Kiểm tra bộ mô hình đã khóa
 
-Nghiên cứu gồm 6 cấu hình đặc trưng, 21 cấu hình phân tích độ nhạy kể cả tham chiếu, 20 lượt Optuna và 5 cấu hình cửa sổ thời gian. Bảng holdout chỉ đưa vào mô hình Optuna đã chọn cùng tham chiếu cho phần tối ưu. Một số cấu hình dùng chung mô hình, nên có 34 dòng đánh giá cho 30 mô hình riêng biệt.
+Raw CSVs are not downloaded automatically. Obtain them only through the data source or group-approved storage, then verify both SHA-256 values against `docs/data_manifest.json`. If normalized/split outputs are absent, rebuild only those stages with `python -m src.data.pipeline --stage preprocess` and `python -m src.data.pipeline --stage split --cutoff-policy nearest_row_count`; each command refuses to overwrite an existing output by default. Then run `python -m src.features.behavioral` and `python -m src.features.validate_behavioral`. Avoid `--force` unless an intentional rebuild has been reviewed. The complete DP-01 findings and current artifact status are in `docs/final/Toan_Data_Pipeline_Audit.md`.
+
+These data commands do not recreate a fitted model. Model binaries and matching run metadata must come from the model owner or an approved artifact channel. `python -m app.cli validate` checks data and then the configured development model contract, so it returns non-zero when the data is valid but the model handoff is absent. Unit tests and synthetic E2E fixtures must not depend on ignored local model files.
 
 Khi đã có đủ tệp mô hình, dự đoán và cấu hình gốc, dùng lệnh sau để kiểm tra tính toàn vẹn mà không tạo dự đoán mới.
 
@@ -373,12 +321,10 @@ Khi đã có đủ tệp mô hình, dự đoán và cấu hình gốc, dùng l�
 python -m src.models.run_development_holdout --study-id lightgbm_extended_v1 --lock-sha256 315120c70709135fa53840aea3c447b347b71ed73a38c66a621fc7b101c04c7d --check-only
 ```
 
-SHA-256 phụ thuộc vào từng byte. Chuyển đổi xuống dòng giữa LF và CRLF có thể làm thay đổi mã kiểm tra. Khi có sai khác, đối chiếu với bản gốc trước khi tiếp tục và giữ nguyên tệp khóa.
+The production `final` block is locked and group-approved for Protocol v1.0. It binds the M4/E8 experiment, model, feature set/order, strategy, seed, split hash, model/config/threshold checksums, validation-selected threshold, fixed test-only manifest checksum, and protocol approval. The evaluator threshold provenance is `selected_on: validation`, matched to `threshold_source: validation`; the scoring rule is `score >= threshold`. Final demo scores only the approved 200 manifest rows and does not publish test metrics or tune the model.
 
 ## Hướng nâng cấp
 
-- Hoàn tất bộ bàn giao demo final và kiểm tra trên máy mới từ một bản clone sạch.
-- Bổ sung hướng dẫn khôi phục mô hình, dự đoán và phiên bản môi trường cho từng thí nghiệm.
-- Đánh giá độ ổn định theo nhiều giai đoạn thời gian và chi phí xử lý cảnh báo nhầm theo một giao thức mới được phê duyệt.
+At the 2026-12-20 documentation review, the checked-out branch was `main`, local `HEAD` was `1020d80f8e2152fc3c455c08f0177d90e9a4120c`, and the tracked working tree was clean before these documentation edits. Remote freshness was not fetched during this review; the `origin/main` tracking ref alone does not establish current GitHub state.
 
 Sparkov là dữ liệu mô phỏng. Cần kiểm chứng trên dữ liệu thực trước khi suy rộng kết quả sang hoạt động ngân hàng.
