@@ -12,15 +12,18 @@ INPUT_SHA="76ac0961d19f8c76ca3db7f6befaacfac4a637ba2d33ecdc4286a0ecdcedb66a"
 
 
 @st.cache_data(max_entries=1,show_spinner=False)
-def samples(digest):
+def samples(digest, path):
+    from pathlib import Path
+    path=Path(path)
     ids=pd.read_csv(ROOT/"data/samples/final_demo_protocol_v1_manifest.csv",dtype=str)
     require(len(ids)==200 and ids.trans_num.is_unique and ids.split.eq("test").all())
-    d=pd.read_parquet(ROOT/"data/splits/test.parquet",columns=["trans_num","timestamp","amt","category"],
-                      filters=[("trans_num","in",ids.trans_num.tolist())])
+    require(sha256_file(path)==INPUT_SHA)
+    d=pd.read_parquet(path,columns=["trans_num","hour","amt","category"])
+    require(len(d)==len(ids) and d.trans_num.is_unique and set(d.trans_num)==set(ids.trans_num))
     d=ids.merge(d,on="trans_num",validate="one_to_one")
     require(len(d)==len(ids))
     return pd.DataFrame({"trans_num":d.trans_num,"Mã minh họa":[f"DEMO-{i+1:04d}" for i in range(len(d))],
-        "Thời gian":d.timestamp.dt.strftime("%d/%m/%Y %H:%M:%S"),
+        "Giờ":d.hour,
         "Số tiền (USD)":d.amt.map(lambda x:fmt(x,2)),"Danh mục":d.category.replace(CATEGORIES)})
 
 
@@ -78,8 +81,10 @@ def analysis(config,threshold):
     require(b["lock_status"]=="locked" and b["final_test_protocol_approved"] is True)
     manifest=ROOT/b["sample_manifest_path"]
     require(sha256_file(manifest)==b["sample_manifest_sha256"])
-    path=ROOT/"data/splits/test.parquet"
-    d=samples((b["sample_manifest_sha256"],path.stat().st_mtime_ns,path.stat().st_size))
+    path=ROOT/b["input_path"]
+    input_sha=sha256_file(path)
+    require(input_sha==INPUT_SHA)
+    d=samples((b["sample_manifest_sha256"],input_sha),str(path))
     ids=d.pop("trans_num")
     ready=False
     try:
