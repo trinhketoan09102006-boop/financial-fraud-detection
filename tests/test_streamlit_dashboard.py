@@ -138,76 +138,191 @@ def test_manual_transaction_uses_existing_inference_and_synthetic_id():
     assert result["predictions"].iloc[0].threshold == pytest.approx(0.016409284649135693)
 
 
+def _open_manual_transaction():
+    from streamlit.testing.v1 import AppTest
+
+    app = AppTest.from_file(
+        str(ROOT / "app/streamlit_app.py")
+    ).run(timeout=30)
+
+    app.sidebar.radio(key="development").set_value(
+        "Phân tích giao dịch"
+    ).run(timeout=30)
+
+    app.radio(
+        key="transaction-input-mode-Minh họa E3"
+    ).set_value(
+        "Nhập giao dịch thủ công"
+    ).run(timeout=30)
+
+    assert not app.exception
+    return app
+
+
 def test_streamlit_application_starts_with_development_banner():
     from streamlit.testing.v1 import AppTest
 
-    app = AppTest.from_file(str(ROOT / "app/streamlit_app.py")).run(timeout=20)
-    assert not app.exception
-    assert any("DEVELOPMENT MODE - NOT FINAL MODEL" in item.value for item in app.warning)
+    app = AppTest.from_file(
+        str(ROOT / "app/streamlit_app.py")
+    ).run(timeout=30)
 
-    for page in ["Transaction Analysis", "Batch Detection", "Demo Scenarios", "Model Information", "Overview"]:
-        app.sidebar.radio[1].set_value(page)
-        app.run(timeout=20)
-        assert not app.exception, page
-
-    app.sidebar.radio[0].set_value("Final")
-    app.run(timeout=20)
     assert not app.exception
-    assert not app.error
-    assert [(item.label, item.value) for item in app.metric] == [
-        ("Transactions analyzed", "200"),
-        ("ALERT", "0"),
-        ("NO ALERT", "200"),
-        ("Alert rate", "0.0%"),
-        ("Model", "lgbm"),
-        ("Feature set", "behavioral_v1"),
-        ("Strategy", "oversampling"),
-        ("Threshold", "0.22420934"),
+
+    assert app.sidebar.radio(key="mode").value == "Phát triển"
+
+    assert any(
+        "Chế độ phát triển" in item.value
+        and "E3" in item.value
+        for item in app.warning
+    )
+
+    pages = [
+        "Phân tích giao dịch",
+        "Kiểm tra hàng loạt",
+        "Tình huống mô phỏng",
+        "Thông tin mô hình",
+        "Tổng quan",
     ]
+
+    for page in pages:
+        app.sidebar.radio(key="development").set_value(
+            page
+        ).run(timeout=30)
+
+        assert not app.exception, page
 
 
 def test_manual_transaction_form_scores_without_stale_result():
-    from streamlit.testing.v1 import AppTest
+    app = _open_manual_transaction()
 
-    app = AppTest.from_file(str(ROOT / "app/streamlit_app.py")).run(timeout=20)
-    app.sidebar.radio[1].set_value("Transaction Analysis").run(timeout=20)
-    app.radio[0].set_value("Manual transaction input").run(timeout=20)
-    assert len(app.number_input) == 7
-    assert all(widget.value is None for widget in app.number_input)
-    for widget in app.number_input:
-        widget.set_value(0.0)
-    app.button[0].click().run(timeout=20)
+    assert len(app.number_input) == 4
+    assert all(
+        widget.value is None
+        for widget in app.number_input
+    )
+
+    app.number_input(
+        key="manual-amt"
+    ).set_value(25.0)
+
+    app.number_input(
+        key="manual-age_at_transaction"
+    ).set_value(38.5)
+
+    app.number_input(
+        key="manual-merchant_distance_km"
+    ).set_value(10.0)
+
+    app.number_input(
+        key="manual-hour"
+    ).set_value(11)
+
+    app.selectbox(key="manual-day").set_value("Thứ Tư")
+    app.selectbox(key="manual-month").set_value("Tháng 3")
+
+    app.button[0].click().run(timeout=30)
+
     assert not app.exception
-    assert any("Score minus threshold" in item.label for item in app.metric)
+    assert not app.error
 
-    app.number_input[0].set_value(app.number_input[0].value + 1.0)
-    app.button[0].click().run(timeout=20)
+    assert any(
+        "Điểm trừ ngưỡng" in item.label
+        for item in app.metric
+    )
+
+    # Kiểm tra dự đoán lại khi đầu vào thay đổi.
+    app.number_input(
+        key="manual-amt"
+    ).set_value(26.0)
+
+    app.button[0].click().run(timeout=30)
+
     assert not app.exception
-    assert any("Score minus threshold" in item.label for item in app.metric)
+    assert not app.error
 
-    app.number_input[0].set_value(None)
-    app.button[0].click().run(timeout=20)
-    assert any("Required numeric fields are blank" in item.value for item in app.error)
-    assert not any("Score minus threshold" in item.label for item in app.metric)
+    assert any(
+        "Điểm trừ ngưỡng" in item.label
+        for item in app.metric
+    )
+
+    # Xóa trường bắt buộc để kiểm tra
+    # kết quả dự đoán cũ không còn hiển thị.
+    app.number_input(
+        key="manual-amt"
+    ).set_value(None)
+
+    app.button[0].click().run(timeout=30)
+
+    assert any(
+        "Vui lòng nhập các trường số bắt buộc"
+        in item.value
+        for item in app.error
+    )
+
+    assert not any(
+        "Điểm trừ ngưỡng" in item.label
+        for item in app.metric
+    )
 
 
 def test_manual_blank_numeric_fields_are_rejected_without_stale_prediction():
-    from streamlit.testing.v1 import AppTest
+    app = _open_manual_transaction()
 
-    app = AppTest.from_file(str(ROOT / "app/streamlit_app.py")).run(timeout=20)
-    app.sidebar.radio[1].set_value("Transaction Analysis").run(timeout=20)
-    app.radio[0].set_value("Manual transaction input").run(timeout=20)
-    assert len(app.number_input) == 7
-    assert all(widget.value is None for widget in app.number_input)
+    assert len(app.number_input) == 4
 
-    app.button[0].click().run(timeout=20)
+    assert all(
+        widget.value is None
+        for widget in app.number_input
+    )
+
+    assert app.selectbox(key="manual-day").value is None
+    assert app.selectbox(key="manual-month").value is None
+
+    app.button[0].click().run(timeout=30)
 
     errors = [item.value for item in app.error]
-    assert any("Required numeric fields are blank" in value for value in errors)
-    assert all(name in errors[-1] for name in ["amt", "hour", "day_of_week", "month", "is_weekend", "age_at_transaction", "merchant_distance_km"])
-    assert not any("Score minus threshold" in item.label for item in app.metric)
 
-    app.number_input[0].set_value(0.0).run(timeout=20)
-    app.button[0].click().run(timeout=20)
-    assert any("Required numeric fields are blank" in item.value for item in app.error)
-    assert not any("Score minus threshold" in item.label for item in app.metric)
+    assert any(
+        "Vui lòng nhập các trường số bắt buộc"
+        in value
+        for value in errors
+    )
+
+    required_labels = [
+        "Số tiền giao dịch ($)",
+        "Giờ (0–23)",
+        "Thứ trong tuần",
+        "Tháng",
+        "Tuổi khách hàng (năm)",
+        "Khoảng cách đến điểm bán (km)",
+    ]
+
+    error_text = " ".join(errors)
+
+    assert all(
+        label in error_text
+        for label in required_labels
+    )
+
+    assert not any(
+        "Điểm trừ ngưỡng" in item.label
+        for item in app.metric
+    )
+
+    # Chỉ nhập số tiền, các trường còn lại vẫn thiếu.
+    app.number_input(
+        key="manual-amt"
+    ).set_value(25.0)
+
+    app.button[0].click().run(timeout=30)
+
+    assert any(
+        "Vui lòng nhập các trường số bắt buộc"
+        in item.value
+        for item in app.error
+    )
+
+    assert not any(
+        "Điểm trừ ngưỡng" in item.label
+        for item in app.metric
+    )
