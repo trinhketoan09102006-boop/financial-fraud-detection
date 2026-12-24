@@ -291,3 +291,4 @@ Tu_Sprint2_E4_E6_Handoff.zip
 /results/evaluation/mock/
 /results/evaluation/*/ablation/error_analysis/cases_*.csv
 /results/evaluation/*/ablation/error_analysis/alert_explanations.*
+/.local_review/
